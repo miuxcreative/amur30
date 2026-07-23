@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Amur — App Page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app-page.css">
+</head>
+<body>
+<div id="stage">
+  <div id="slideRoot"></div>
+  <nav id="navbar">
+    <button class="nav-btn" id="navBack">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>Back</span>
+    </button>
+    <button class="nav-btn" id="navSuite">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Suite</span>
+    </button>
+    <button class="nav-btn nav-home" id="navHome" title="Home">
+      <img src="assets/logos/logo-leopard.svg" alt="Home">
+    </button>
+    <button class="nav-btn" id="navTimeline">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 12h18M7 12v5M12 12V6M17 12v3"/><circle cx="7" cy="17" r="1.4"/><circle cx="12" cy="6" r="1.4"/><circle cx="17" cy="15" r="1.4"/></svg>
+      <span>Timeline</span>
+    </button>
+    <button class="nav-btn" id="navMute">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" id="muteIcon"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6" class="mute-x"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14" class="mute-waves"/></svg>
+      <span>Sound</span>
+    </button>
+  </nav>
+</div>
+<script src="assets/app-page.js"></script>
+<script>renderAppPage('sendcredit');</script>
+</body>
+</html>

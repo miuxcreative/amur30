@@ -1,0 +1,110 @@
+:root{
+  --amur-green-100:#143D0A;--amur-green-300:#538E37;--amur-green-500:#91C855;--amur-green-050:#c8e87a;
+  --amur-teal-100:#061818;--amur-teal-200:#0B2828;--amur-teal-300:#1E4646;--amur-teal-bloom-base:#0f2020;
+  --amur-neutral-100:#2E2E2E;--amur-neutral-500:#939393;
+  --amur-blue-300:#50AAD2;--amur-orange-300:#EB7D5F;
+  --amur-bg:#F0F4F0;--amur-bg-elevated:#FCFCFC;
+  --font-display:'DM Serif Display',Georgia,serif;
+  --font-body:'Montserrat',system-ui,sans-serif;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:var(--font-body);touch-action:none;}
+
+/* same fixed 1920x1080 design canvas as the kiosk, scaled to fit whatever
+   screen it's shown on (JS fit() in app-page.js) — one app, one page, no
+   scrolling: this file replaces the old scrolling multi-slide deck. */
+/* same layered bloom recipe as the kiosk's own scenes (green stops fading
+   into the teal base) — the earlier flat two-stop green radial + off-token
+   linear-gradient was a rough improvisation and read too flat/saturated. */
+#stage{position:fixed;top:50%;left:50%;width:1920px;height:1080px;transform-origin:center center;
+  overflow:hidden;background:
+    radial-gradient(ellipse 60% 75% at 82% 50%, rgba(145,200,85,.8) 0%, transparent 45%),
+    radial-gradient(ellipse 85% 85% at 96% 55%, rgba(83,142,55,.4) 0%, transparent 58%),
+    radial-gradient(ellipse 65% 65% at 18% 55%, var(--amur-teal-300) 0%, transparent 60%),
+    var(--amur-teal-bloom-base);}
+
+/* centers the whole composition as a block within the stage — on an 85"
+   board a person stands roughly in front of the middle, so content pinned to
+   the raw edges is awkward to read/reach. Equal margins both sides instead. */
+.slide-inner{position:absolute;inset:0 0 96px 0;max-width:1560px;margin:0 auto;}
+.brand{position:absolute;top:56px;left:0;display:flex;align-items:center;gap:0;z-index:2;}
+.brand img{width:56px;height:auto;filter:brightness(0) saturate(100%) invert(76%) sepia(28%) saturate(628%) hue-rotate(41deg) brightness(97%) contrast(88%);}
+.copy{position:absolute;left:0;top:150px;max-width:640px;z-index:2;}
+.eyebrow{font-family:var(--font-body);font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.82);margin-bottom:18px;}
+.copy h1{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:66px;line-height:1.02;color:var(--amur-green-500);margin-bottom:14px;}
+.copy h2{font-family:var(--font-display);font-style:italic;font-weight:400;font-size:29px;line-height:1.32;color:#fff;margin-bottom:32px;max-width:540px;}
+.copy p{font-family:var(--font-body);font-size:16px;line-height:1.7;color:rgba(255,255,255,.72);max-width:480px;}
+.footer{position:absolute;left:0;bottom:20px;display:flex;align-items:baseline;gap:12px;z-index:2;}
+.footer .fa{font-family:var(--font-body);font-weight:800;font-size:14px;letter-spacing:.1em;color:var(--amur-green-500);}
+.footer .fu{font-family:var(--font-display);font-style:italic;font-size:17px;color:rgba(255,255,255,.8);}
+
+/* ---------- GLOBAL BOTTOM NAV — same golden-zone bar as the kiosk ---------- */
+#navbar{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:80;
+  display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9999px;
+  background:rgba(6,24,24,.72);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 14px 44px rgba(0,0,0,.5);}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-width:52px;height:52px;padding:0 8px;border:none;background:transparent;cursor:pointer;
+  border-radius:14px;color:rgba(255,255,255,.72);transition:background .25s var(--ease),color .25s var(--ease),transform .15s var(--ease);}
+.nav-btn svg{width:20px;height:20px;stroke:currentColor;}
+.nav-btn span{font-family:var(--font-body);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:9px;}
+.nav-btn:active{transform:scale(.9);background:rgba(255,255,255,.1);}
+.nav-btn.nav-home{min-width:58px;height:58px;background:var(--amur-green-500);border-radius:50%;margin:0 2px;box-shadow:0 5px 18px rgba(145,200,85,.4);}
+.nav-btn.nav-home img{width:32px;height:auto;filter:brightness(0) saturate(100%) invert(9%) sepia(30%) saturate(1200%) hue-rotate(120deg);}
+.nav-btn.nav-home:active{transform:scale(.92);}
+#navMute .mute-waves{opacity:0;}
+#navMute .mute-x{opacity:1;}
+#navbar.sound-on #navMute .mute-waves{opacity:1;}
+#navbar.sound-on #navMute .mute-x{opacity:0;}
+
+/* ---------- shared mockup row ---------- */
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;border:1px solid #E3E6E3;
+  border-radius:13px;padding:14px 16px;margin-bottom:10px;}
+.mrow .rt{font-weight:600;font-size:14px;color:var(--amur-neutral-100);line-height:1.3;}
+.mrow .rs{font-size:11.5px;color:var(--amur-neutral-500);margin-top:3px;}
+.mrow .rv{font-family:var(--font-display);font-size:17px;color:var(--amur-teal-300);white-space:nowrap;}
+.tag{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border-radius:9999px;
+  margin-top:6px;display:inline-block;white-space:nowrap;}
+.tag.good{background:rgba(145,200,85,.18);color:var(--amur-green-300);}
+.tag.pend{background:rgba(80,170,210,.16);color:#2E7295;}
+.tag.warn{background:rgba(235,125,95,.16);color:#B85436;}
+.rright{text-align:right;}
+
+/* ---------- PHONE mockup ---------- */
+.phone-wrap{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:1;}
+.phone{width:400px;height:830px;background:#151515;border-radius:52px;padding:14px;
+  box-shadow:0 60px 140px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.06);position:relative;}
+.phone .notch{position:absolute;top:28px;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#151515;border-radius:0 0 18px 18px;z-index:3;}
+.phone .screen{width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--amur-bg);display:flex;flex-direction:column;}
+.phone .hdr{position:relative;height:210px;flex-shrink:0;background:linear-gradient(180deg,#010202 0%,#0b2a28 60%,#123a34 100%);overflow:hidden;}
+.phone .hdr img{position:absolute;right:-40px;top:-10px;width:230px;height:auto;mix-blend-mode:multiply;opacity:.9;}
+.phone .hdr .htop{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:46px 22px 0;}
+.phone .hdr .hb{font-family:var(--font-body);font-weight:800;letter-spacing:.08em;font-size:13px;color:#fff;}
+.phone .hdr .hp{font-family:var(--font-body);font-weight:600;font-size:11px;letter-spacing:.02em;color:rgba(255,255,255,.75);
+  border:1px solid rgba(255,255,255,.3);border-radius:9999px;padding:6px 12px;}
+.phone .hdr .hwelcome{position:relative;z-index:2;padding:20px 22px 0;}
+.phone .hdr .hwelcome .heyebrow{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);}
+.phone .hdr .hwelcome h3{font-family:var(--font-body);font-weight:700;font-size:19px;color:#fff;margin-top:6px;}
+.phone .body{flex:1;padding:18px 18px 20px;overflow:hidden;}
+.phone .body .blab{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--amur-neutral-500);margin-bottom:10px;}
+.phone .mrow{padding:12px 14px;}
+.phone .mrow .rt{font-size:12.5px;}
+.phone .mrow .rv{font-size:15px;}
+
+/* ---------- DESKTOP placeholder mockup ---------- */
+/* sized to still clear the copy block now that the slide is narrower
+   (doubled edge margins mean less room between text and mockup) */
+.desktop-wrap{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:1;}
+.desktop{width:880px;background:#DDD9D0;border-radius:18px;padding:11px;box-shadow:0 60px 140px rgba(0,0,0,.55);}
+.desktop .bar{height:28px;display:flex;align-items:center;gap:8px;padding:0 14px;}
+.desktop .bar i{width:10px;height:10px;border-radius:50%;background:#bdb9b0;display:block;}
+.desktop .screen{background:var(--amur-bg);border-radius:11px;padding:32px 34px;height:520px;overflow:hidden;position:relative;}
+.desktop .dtop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;}
+.desktop .dtop .dlab{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--amur-green-300);}
+.desktop .dtop h3{font-family:var(--font-display);font-size:30px;color:var(--amur-teal-300);margin-top:6px;}
+.desktop .placeholder-badge{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--amur-neutral-500);border:1.5px dashed #C7C3B8;border-radius:9999px;padding:7px 14px;white-space:nowrap;}
+.desktop .mrow{padding:17px 20px;}
+.desktop .mrow .rt{font-size:15px;}
+.desktop .mrow .rv{font-size:18px;}
