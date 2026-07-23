@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, initial-scale=1, user-scalable=no">
+<title>Amur — Interactive Showcase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --amur-green-100:#143D0A;--amur-green-300:#538E37;--amur-green-400:#71AD35;
+  --amur-green-500:#91C855;--amur-green-600:#AEDA7C;--amur-green-700:#D4FCA9;
+  --amur-teal-100:#061818;--amur-teal-200:#0B2828;--amur-teal-300:#1E4646;
+  --amur-teal-bloom-base:#0f2020;--amur-teal-bloom-soft:#1a3d3d;--amur-green-050:#c8e87a;
+  --amur-neutral-100:#2E2E2E;--amur-neutral-300:#5C5C5C;--amur-neutral-500:#939393;
+  --amur-blue-300:#50AAD2;--amur-orange-300:#EB7D5F;--amur-yellow-300:#FCE460;
+  --amur-bg:#F0F4F0;--amur-bg-elevated:#FCFCFC;
+  --amur-font-display:'DM Serif Display',Georgia,serif;
+  --amur-font-body:'Montserrat',system-ui,sans-serif;
+  --ease:cubic-bezier(0.22,1,0.36,1);
+  --ease-pop:cubic-bezier(.34,1.7,.64,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:var(--amur-font-body);touch-action:none;}
+#stage{position:fixed;top:50%;left:50%;width:1920px;height:1080px;transform-origin:center center;background:var(--amur-teal-bloom-base);overflow:hidden;}
+
+/* ---------- shared ---------- */
+.eyebrow{font-family:var(--amur-font-body);font-weight:700;text-transform:uppercase;letter-spacing:0.12em;font-size:14px;color:var(--amur-green-500);}
+.pill{border-radius:9999px;font-family:var(--amur-font-body);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;font-size:15px;padding:16px 38px;cursor:pointer;border:2px solid transparent;transition:transform .3s var(--ease),background .3s var(--ease),color .3s var(--ease);}
+.pill.primary{background:var(--amur-green-500);color:var(--amur-teal-100);}
+.pill.outline-inv{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);}
+.pill:active{transform:scale(.94);}
+.screen{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s var(--ease),visibility 0s linear .6s;}
+.screen.active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .6s var(--ease),visibility 0s;}
+h1,h2,h3{font-family:var(--amur-font-display);font-weight:400;}
+
+/* ---------- GLOBAL BOTTOM NAV (Golden Zone, 85" ergonomics) ---------- */
+/* px/mm ~1.83 at 85" 1080p → 20mm≈37px min; primary targets ~90px for comfort */
+#navbar{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:80;
+  display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9999px;
+  background:rgba(6,24,24,.72);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 14px 44px rgba(0,0,0,.5);opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .5s var(--ease),transform .5s var(--ease),visibility 0s linear .5s;}
+#navbar.show{opacity:1;pointer-events:auto;visibility:visible;transform:translateX(-50%) translateY(0);transition:opacity .5s var(--ease),transform .5s var(--ease),visibility 0s;}
+#navbar:not(.show){transform:translateX(-50%) translateY(20px);}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-width:52px;height:52px;padding:0 8px;border:none;background:transparent;cursor:pointer;
+  border-radius:14px;color:rgba(255,255,255,.72);transition:background .25s var(--ease),color .25s var(--ease),transform .15s var(--ease);}
+.nav-btn svg{width:20px;height:20px;stroke:currentColor;}
+.nav-btn span{font-family:var(--amur-font-body);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:9px;}
+.nav-btn:active{transform:scale(.9);background:rgba(255,255,255,.1);}
+.nav-btn.nav-home{min-width:58px;height:58px;background:var(--amur-green-500);border-radius:50%;margin:0 2px;box-shadow:0 5px 18px rgba(145,200,85,.4);}
+.nav-btn.nav-home img{width:32px;height:auto;filter:brightness(0) saturate(100%) invert(9%) sepia(30%) saturate(1200%) hue-rotate(120deg);}
+.nav-btn.nav-home:active{transform:scale(.92);}
+.nav-btn.disabled{opacity:.28;pointer-events:none;}
+#navMute .mute-waves{opacity:0;}       /* default muted: show X, hide waves */
+#navMute .mute-x{opacity:1;}
+#navbar.sound-on #navMute .mute-waves{opacity:1;}
+#navbar.sound-on #navMute .mute-x{opacity:0;}
+
+/* topbar becomes display-only header, pushed clear of corners */
+.topbar.display-only{position:absolute;top:44px;left:0;right:0;height:auto;display:flex;justify-content:center;padding:0;z-index:15;pointer-events:none;}
+.topbar.display-only .tb-title{font-family:var(--amur-font-display);font-size:30px;color:rgba(255,255,255,.55);}
+
+/* ---------- TOUCH RIPPLE FEEDBACK (radiates around finger) ---------- */
+#rippleLayer{position:absolute;inset:0;z-index:90;pointer-events:none;overflow:hidden;}
+.ripple{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
+  border:3px solid var(--scene-accent,var(--amur-green-500));opacity:.9;transform:scale(.2);
+  animation:ripplego .6s var(--ease) forwards;}
+@keyframes ripplego{to{transform:scale(1.6);opacity:0;}}
+
+/* ---------- L1 attract ---------- */
+#attract{background:var(--amur-teal-bloom-base);}
+#attract .bloom{position:absolute;inset:0;background:
+  radial-gradient(ellipse 90% 70% at 110% 60%, var(--amur-green-050) 0%, transparent 32%),
+  radial-gradient(ellipse 70% 60% at 95% 55%, var(--amur-green-500) 0%, transparent 40%),
+  radial-gradient(ellipse 65% 65% at 78% 55%, var(--amur-green-300) 0%, transparent 52%),
+  radial-gradient(ellipse 60% 55% at 45% 60%, var(--amur-teal-300) 0%, transparent 62%),
+  var(--amur-teal-bloom-base);}
+#leopardVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9;mix-blend-mode:screen;transition:opacity 1.2s var(--ease);}
+#leopardVideo.hide{opacity:0;}
+#walkCanvas{position:absolute;inset:0;width:100%;height:100%;}
+#attractWatermarkMask{position:absolute;right:0;bottom:0;width:280px;height:110px;background:radial-gradient(circle at 100% 100%, var(--amur-teal-bloom-base) 0%, var(--amur-teal-bloom-base) 38%, transparent 72%);pointer-events:none;}
+#attractGrad{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,24,24,.85) 0%,rgba(6,24,24,.4) 45%,transparent 70%);}
+#attractContent{position:absolute;left:120px;top:50%;transform:translateY(-50%);z-index:5;max-width:820px;
+  transition:opacity .6s var(--ease);}
+#attractContent.fade-out{opacity:0;pointer-events:none;}
+#attractContent .mark{width:300px;height:auto;margin-bottom:32px;filter:drop-shadow(0 4px 20px rgba(0,0,0,.4));}
+#attractContent h1{font-size:104px;line-height:1.0;color:#fff;letter-spacing:-.02em;margin-bottom:14px;}
+#attractContent h1 em{font-style:italic;color:var(--amur-green-500);}
+#attractContent .sub{font-size:24px;color:rgba(255,255,255,.85);font-weight:400;line-height:1.5;margin-bottom:44px;max-width:560px;}
+
+/* faded leopard backdrop, revealed alongside the suite dock */
+#leopardBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;
+  mix-blend-mode:screen;opacity:0;pointer-events:none;transition:opacity 1.2s var(--ease);}
+#leopardBg.show{opacity:.5;}
+
+/* framing light bloom, both edges at vertical-center, behind the suite content */
+#suiteBloom{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity 1.3s var(--ease);
+  background:
+    radial-gradient(ellipse 34% 46% at 0% 52%, rgba(145,200,85,.4) 0%, transparent 68%),
+    radial-gradient(ellipse 34% 46% at 100% 52%, rgba(145,200,85,.4) 0%, transparent 68%);}
+/* slow breathing glow once revealed — opacity handles the show/hide fade,
+   this handles the ongoing life, so the two never fight over the same property */
+#suiteBloom.show{opacity:1;animation:suiteBloomPulse 9s ease-in-out infinite;}
+@keyframes suiteBloomPulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.3);}}
+
+/* ---------- SUITE HEADER — drops in at the top, over the dark vignette above the leopard's face ---------- */
+#suiteHeader{position:absolute;top:60px;left:50%;z-index:6;text-align:center;max-width:900px;
+  opacity:0;pointer-events:none;
+  transform:translate(-50%,var(--drop,-30px));
+  transition:transform 1s var(--ease-pop),opacity .7s var(--ease);}
+#suiteHeader.show{--drop:0px;opacity:1;pointer-events:auto;}
+.suite-h{font-family:var(--amur-font-display);font-weight:400;font-size:72px;line-height:1;color:#fff;margin-bottom:20px;}
+.suite-h em{font-style:italic;color:var(--amur-green-500);}
+.suite-sub{font-family:var(--amur-font-body);font-size:19px;line-height:1.5;color:rgba(255,255,255,.78);}
+
+/* ---------- SUITE DOCK — rises from bottom to stage center on first tap ---------- */
+#suiteReveal{position:absolute;left:50%;top:58%;z-index:6;display:flex;flex-direction:column;align-items:center;
+  text-align:center;opacity:0;pointer-events:none;max-width:1800px;
+  transform:translate(-50%,-50%) translateY(var(--rise,220px));
+  transition:transform 1s var(--ease-pop),opacity .7s var(--ease);}
+#suiteReveal.show{--rise:0px;opacity:1;pointer-events:auto;}
+/* always one row — the 3 boxes vary a lot in width (Partners' 4 columns vs.
+   Customers/Enterprise's 1), and letting this wrap wrecks the block's height
+   (a wrapped line overlaps the line above instead of stacking under it). */
+.suite-dock{display:flex;align-items:stretch;justify-content:center;gap:30px;flex-wrap:nowrap;}
+.suite-cat{display:flex;flex-direction:column;align-items:center;gap:22px;padding:32px 34px 30px;
+  border-radius:24px;background:rgba(6,24,24,.55);backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.4);}
+/* fixed 3 rows always — 1 column for ≤3 apps, more columns added as needed,
+   so every category box lands the same height regardless of app count. */
+.suite-row{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,1fr);gap:26px 22px;justify-content:center;}
+.suite-item{display:flex;flex-direction:column;align-items:center;gap:12px;width:112px;cursor:pointer;
+  opacity:0;transform:translateY(16px) scale(.85);
+  transition:transform .5s var(--ease-pop),opacity .4s var(--ease);}
+.suite-item.show{opacity:1;transform:translateY(0) scale(1);}
+.suite-icon{width:78px;height:78px;border-radius:20px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(145,200,85,.3);display:flex;align-items:center;justify-content:center;
+  transition:background .3s var(--ease),transform .2s var(--ease);}
+.suite-icon svg{width:38px;height:38px;}
+.suite-icon img{width:100%;height:100%;object-fit:cover;border-radius:20px;}
+.suite-item:active .suite-icon{background:rgba(145,200,85,.22);transform:scale(.9);}
+.suite-item-label{font-family:var(--amur-font-body);font-weight:600;font-size:11px;line-height:1.35;
+  letter-spacing:.03em;text-transform:uppercase;
+  color:rgba(255,255,255,.72);text-align:center;width:100%;height:44px;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.suite-catlabel{font-family:var(--amur-font-body);font-weight:700;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:rgba(255,255,255,.55);}
+
+/* timeline trigger — an animated line, not a button. Persistent, bottom-right, every screen. */
+.tl-trigger{position:absolute;right:64px;bottom:40px;z-index:70;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  transition:opacity .3s var(--ease);}
+.tl-trigger.disabled{opacity:.3;pointer-events:none;}
+.tlt-line{width:220px;height:34px;position:relative;}
+.tlt-line svg{width:100%;height:100%;overflow:visible;}
+.tlt-dot{position:absolute;top:0;left:0;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
+  background:var(--amur-green-500);box-shadow:0 0 12px 3px rgba(145,200,85,.6);
+  offset-path:path("M2 22 Q 30 4 56 16 T 110 13 T 165 19 T 218 7");
+  animation:tltMove 5s linear infinite;}
+@keyframes tltMove{from{offset-distance:0%}to{offset-distance:100%}}
+.tlt-cap{font-family:var(--amur-font-body);font-weight:700;font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:rgba(255,255,255,.6);transition:color .3s var(--ease);}
+.tl-trigger:active .tlt-cap{color:var(--amur-green-500);}
+
+#tapHint{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);z-index:6;color:rgba(255,255,255,.75);font-size:16px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;animation:pulse 2.4s ease-in-out infinite;transition:opacity .5s var(--ease);}
+#tapHint.gone{animation:none;opacity:0;pointer-events:none;}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+
+/* ---------- shared topbar (product exhibit + timeline) ---------- */
+.topbar{position:absolute;top:0;left:0;right:0;height:110px;display:flex;align-items:center;padding:0 60px;z-index:20;gap:28px;}
+.topbar .home{width:56px;height:56px;border-radius:9999px;background:var(--amur-teal-300);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:transform .3s var(--ease);}
+.topbar .home:active{transform:scale(.9);}
+.topbar .home svg{width:30px;height:30px;}
+.topbar .tb-title{font-family:var(--amur-font-display);font-size:34px;color:var(--amur-teal-300);}
+.topbar .spacer{flex:1;}
+
+/* ---------- L2 EXHIBIT SCENE (editorial, full-bleed) ---------- */
+#product{background:var(--amur-teal-bloom-base);overflow:hidden;}
+#prodScene{position:absolute;inset:0;}
+#prodScene .sceneBloom{position:absolute;inset:0;transition:background .8s var(--ease);}
+/* back button floats over the dark scene */
+#product .topbar{position:absolute;z-index:40;}
+#product .topbar .home{background:rgba(255,255,255,.14);}
+#product .topbar .home svg{stroke:#fff;}
+#product .topbar .tb-title{color:rgba(255,255,255,.7);font-size:22px;}
+
+/* editorial headline block, upper-left */
+#prodEditorial{position:absolute;left:100px;top:210px;z-index:20;max-width:620px;pointer-events:none;}
+#prodEditorial .eyebrow{margin-bottom:20px;font-size:15px;}
+#prodEditorial h1{font-family:var(--amur-font-display);font-weight:400;font-size:96px;line-height:.98;color:#fff;letter-spacing:-.02em;}
+#prodEditorial h1 em{font-style:italic;color:var(--scene-accent,var(--amur-green-500));}
+#prodEditorial .lede{margin-top:26px;font-size:22px;line-height:1.5;color:rgba(255,255,255,.8);font-weight:400;max-width:480px;}
+
+/* mockup stage, right side */
+#prodStage{position:absolute;right:0;top:0;bottom:0;width:56%;display:flex;align-items:center;justify-content:center;z-index:10;}
+#mockHost{position:relative;transform-origin:center;}
+
+/* hotspot pins */
+.hotspot{position:absolute;z-index:30;width:90px;height:90px;cursor:pointer;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;}
+.hotspot .hs-ring{position:relative;width:26px;height:26px;border-radius:50%;background:var(--scene-accent,var(--amur-green-500));box-shadow:0 3px 14px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;transition:transform .3s var(--ease);}
+.hotspot .hs-ring::after{content:'';width:8px;height:8px;border-radius:50%;background:#fff;}
+.hotspot .hs-pulse{position:absolute;top:50%;left:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--scene-accent,var(--amur-green-500));animation:hspulse 2.6s ease-out infinite;}
+@keyframes hspulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.8);opacity:0}}
+.hotspot.active .hs-ring{transform:scale(1.3);box-shadow:0 3px 14px rgba(0,0,0,.5),0 0 0 5px var(--scene-accent);}
+.hotspot.active .hs-pulse{display:none;}
+.hotspot:active .hs-ring{transform:scale(.85);}
+
+/* caption zone, bottom-left */
+#prodCaption{position:absolute;left:100px;bottom:185px;z-index:25;max-width:560px;opacity:0;transform:translateY(24px);transition:opacity .5s var(--ease),transform .5s var(--ease);pointer-events:none;}
+#prodCaption.show{opacity:1;transform:none;}
+#prodCaption .cap-eyebrow{font-family:var(--amur-font-body);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--scene-accent,var(--amur-green-500));margin-bottom:12px;}
+#prodCaption .cap-line{font-family:var(--amur-font-display);font-weight:400;font-size:46px;line-height:1.05;color:#fff;}
+#prodCaption .cap-more{margin-top:20px;pointer-events:auto;display:inline-flex;align-items:center;gap:10px;font-family:var(--amur-font-body);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:rgba(255,255,255,.7);cursor:pointer;border:1.5px solid rgba(255,255,255,.3);border-radius:9999px;padding:11px 22px;transition:all .3s var(--ease);}
+#prodCaption .cap-more:active{transform:scale(.94);}
+#prodCaption .cap-more svg{width:16px;height:16px;stroke:currentColor;}
+/* idle caption hint before any pin tapped */
+#prodCaption.hint{opacity:1;transform:none;}
+#prodCaption.hint .cap-eyebrow{color:rgba(255,255,255,.5);}
+#prodCaption.hint .cap-line{font-size:26px;color:rgba(255,255,255,.6);font-style:italic;}
+
+/* ===== PHONE mockup ===== */
+.dd-phone{width:300px;height:626px;background:#DDD9D0;border-radius:42px;padding:12px;box-shadow:0 50px 120px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.4);position:relative;}
+.dd-notch{position:absolute;top:22px;left:50%;transform:translateX(-50%);width:100px;height:24px;background:#0f2020;border-radius:0 0 16px 16px;z-index:10;}
+.dd-screen{width:100%;height:100%;background:#F0F4F0;border-radius:32px;overflow:hidden;display:flex;flex-direction:column;position:relative;}
+.dd-screen.dd-in{animation:ddin .45s var(--ease);}
+@keyframes ddin{from{opacity:.4;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.dd-appbar{height:78px;padding:38px 20px 0;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:15px;color:var(--amur-neutral-100);flex-shrink:0;}
+.dd-back{font-size:26px;line-height:1;cursor:pointer;color:var(--amur-teal-300);width:22px;}
+.dd-dots{color:var(--amur-neutral-500);}
+.dd-body{flex:1;padding:10px 22px;overflow:hidden;}
+.dd-body.dd-center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;}
+.dd-eyebrow{font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:10px;color:var(--amur-green-300);margin-bottom:7px;}
+.dd-h{font-family:var(--amur-font-display);font-weight:400;font-size:27px;color:var(--amur-teal-300);margin:0 0 18px;line-height:1.05;}
+.dd-field{margin-bottom:15px;}
+.dd-field label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--amur-neutral-500);font-weight:600;margin-bottom:4px;}
+.dd-val{font-size:16px;color:var(--amur-neutral-100);font-weight:500;line-height:1.3;}
+.dd-amount{font-family:var(--amur-font-display);font-size:24px;color:var(--amur-green-300);}
+.dd-note{margin-top:16px;font-size:12px;color:var(--amur-neutral-500);font-style:italic;}
+.dd-doc{display:flex;align-items:center;gap:11px;padding:14px 16px;background:#fff;border-radius:13px;margin-bottom:10px;font-size:14px;font-weight:500;color:var(--amur-neutral-100);border:1px solid #E3E6E3;}
+.dd-check{width:24px;height:24px;border-radius:50%;background:var(--amur-green-500);color:var(--amur-green-100);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+.dd-ring{width:24px;height:24px;border-radius:50%;border:2.5px dashed var(--amur-neutral-500);flex-shrink:0;}
+.dd-doc-wait{color:var(--amur-neutral-500);}
+.dd-summary{background:#fff;border-radius:15px;padding:18px 20px;border:1px solid #E3E6E3;}
+.dd-srow{display:flex;justify-content:space-between;font-size:15px;font-weight:600;color:var(--amur-neutral-100);padding:5px 0;}
+.dd-srow.dd-muted{font-size:12px;font-weight:500;color:var(--amur-neutral-500);}
+.dd-cta{margin:0 22px 26px;height:52px;border:none;border-radius:9999px;background:var(--amur-green-500);color:var(--amur-teal-300);font-family:var(--amur-font-body);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:13px;cursor:pointer;flex-shrink:0;transition:transform .2s var(--ease);}
+.dd-cta:active{transform:scale(.96);}
+.dd-cta.dd-ghost{background:transparent;border:2px solid var(--amur-teal-300);color:var(--amur-teal-300);}
+.dd-bigcheck{width:80px;height:80px;border-radius:50%;background:var(--amur-green-500);color:#fff;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;}
+.dd-track{display:flex;gap:7px;margin-top:8px;}
+.dd-tstep{font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--amur-neutral-500);padding:6px 11px;border-radius:9999px;background:#fff;border:1px solid #E3E6E3;}
+.dd-tstep.on{background:var(--amur-green-500);color:var(--amur-teal-300);border-color:var(--amur-green-500);}
+
+/* ===== DESKTOP mockup (for Pricing Tool / Deal Coach) ===== */
+.pc-desktop{width:760px;background:#DDD9D0;border-radius:16px;padding:10px;box-shadow:0 50px 120px rgba(0,0,0,.55);position:relative;}
+.pc-bar{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;}
+.pc-bar i{width:12px;height:12px;border-radius:50%;background:#bdb9b0;display:block;}
+.pc-screen{background:#F0F4F0;border-radius:9px;overflow:hidden;height:460px;}
+
+/* ---------- L3 popup ---------- */
+#overlay{position:absolute;inset:0;z-index:60;background:rgba(6,24,24,.62);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .4s var(--ease);display:flex;align-items:center;justify-content:center;}
+#overlay.active{opacity:1;pointer-events:auto;}
+#popup{width:900px;max-height:760px;background:var(--amur-bg-elevated);border-radius:24px;overflow:hidden;transform:scale(.9);transition:transform .45s var(--ease);display:flex;flex-direction:column;}
+#overlay.active #popup{transform:scale(1);}
+#popup .puhead{padding:44px 50px 30px;background:var(--amur-gradient-primary,linear-gradient(#010202,#003C3C,#1E4646));position:relative;}
+#popup .puhead .eyebrow{margin-bottom:12px;}
+#popup .puhead h2{font-size:44px;color:#fff;line-height:1.05;padding-right:60px;}
+#popup .puclose{position:absolute;top:30px;right:34px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .3s var(--ease);}
+#popup .puclose:active{transform:scale(.88) rotate(90deg);}
+#popup .puclose svg{width:26px;height:26px;stroke:#fff;}
+#popup .pubody{padding:40px 50px;overflow-y:auto;font-size:19px;line-height:1.65;color:var(--amur-neutral-100);}
+#popup .pubody p{margin-bottom:20px;}
+#popup .pubody .mini-stat{display:inline-block;margin:0 30px 20px 0;}
+#popup .pubody .mini-stat .num{font-family:var(--amur-font-display);font-size:52px;color:var(--amur-green-300);line-height:1;}
+#popup .pubody .mini-stat .lab{font-size:14px;color:var(--amur-neutral-500);text-transform:uppercase;letter-spacing:.1em;font-weight:600;margin-top:6px;}
+
+/* ---------- CINEMATIC TIMELINE ---------- */
+#timeline{background:#061818;overflow:hidden;}
+#tlSky{position:absolute;inset:0;z-index:0;transition:background 1s var(--ease);}
+#tlEraGhost{position:absolute;top:96px;left:80px;z-index:1;font-family:var(--amur-font-display);font-size:84px;line-height:.9;letter-spacing:-.02em;color:rgba(255,255,255,.05);pointer-events:none;transition:opacity .6s var(--ease);}
+#tlEraGhost small{display:block;font-family:var(--amur-font-body);font-weight:700;font-size:18px;letter-spacing:.3em;color:rgba(145,200,85,.22);margin-top:14px;}
+
+/* timeline's own branded header bar — replaces the plain centered title */
+.tl-header{position:absolute;top:0;left:0;right:0;height:104px;z-index:25;
+  display:flex;align-items:center;justify-content:space-between;padding:0 64px;
+  background:linear-gradient(180deg,rgba(2,10,10,.85) 0%,rgba(2,10,10,.35) 70%,transparent 100%);
+  overflow:hidden;}
+.tlh-stars{position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:
+    radial-gradient(1.3px 1.3px at 8% 40%, rgba(255,255,255,.7) 100%, transparent),
+    radial-gradient(1px 1px at 22% 70%, rgba(255,255,255,.5) 100%, transparent),
+    radial-gradient(1.4px 1.4px at 38% 25%, rgba(255,255,255,.6) 100%, transparent),
+    radial-gradient(1px 1px at 54% 60%, rgba(255,255,255,.45) 100%, transparent),
+    radial-gradient(1.3px 1.3px at 68% 35%, rgba(255,255,255,.55) 100%, transparent),
+    radial-gradient(1px 1px at 82% 65%, rgba(255,255,255,.5) 100%, transparent),
+    radial-gradient(1.4px 1.4px at 94% 30%, rgba(255,255,255,.6) 100%, transparent);
+  background-size:100% 100%;}
+.tlh-mark{position:relative;z-index:1;height:32px;width:auto;}
+.tl-header-crumb{position:relative;z-index:1;display:flex;align-items:center;gap:10px;
+  font-family:var(--amur-font-body);font-weight:700;font-size:12px;letter-spacing:.16em;
+  text-transform:uppercase;color:rgba(255,255,255,.65);white-space:nowrap;}
+.tlh-dot{width:5px;height:5px;border-radius:50%;background:var(--amur-green-500);flex-shrink:0;}
+#tlhEra{color:var(--amur-green-500);transition:opacity .3s var(--ease);}
+
+/* filters — compact single row, bottom-right, aligned to nav bar */
+#tlFilters{position:absolute;bottom:116px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:nowrap;z-index:20;align-items:center;padding:8px 10px;border-radius:9999px;background:rgba(6,24,24,.72);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 44px rgba(0,0,0,.5);}
+#tlFilters .flab{display:none;}
+.fpill{border-radius:9999px;min-height:36px;padding:0 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;border:1.5px solid rgba(255,255,255,.22);color:rgba(255,255,255,.7);background:transparent;transition:all .3s var(--ease);display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.fpill .fdot{width:8px;height:8px;border-radius:50%;background:var(--cat);flex-shrink:0;}
+.fpill.on{background:var(--cat);color:#061818;border-color:var(--cat);}
+.fpill.on .fdot{background:rgba(6,24,24,.5);}
+.fpill:active{transform:scale(.94);}
+.fall{border-radius:9999px;min-height:36px;padding:0 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;border:1.5px solid rgba(255,255,255,.35);color:rgba(255,255,255,.85);background:transparent;transition:all .3s var(--ease);display:flex;align-items:center;gap:6px;white-space:nowrap;margin-right:2px;}
+.fall .fdot-all{width:8px;height:8px;border-radius:2px;background:rgba(255,255,255,.5);flex-shrink:0;}
+.fall.on{background:#fff;color:#061818;border-color:#fff;}
+.fall.on .fdot-all{background:#061818;}
+.fall:active{transform:scale(.94);}
+/* trailing action pill in the filter legend — not a toggle, jumps straight to the tunnel */
+.ffuture{border-radius:9999px;min-height:36px;padding:0 16px;font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.04em;cursor:pointer;border:1.5px solid var(--amur-green-500);
+  color:var(--amur-teal-100);background:var(--amur-green-500);transition:transform .3s var(--ease),box-shadow .3s var(--ease);
+  display:flex;align-items:center;gap:6px;white-space:nowrap;margin-left:6px;
+  box-shadow:0 0 14px 1px rgba(145,200,85,.4);animation:ffuturePulse 2.6s ease-in-out infinite;}
+.ffuture:active{transform:scale(.94);}
+@keyframes ffuturePulse{0%,100%{box-shadow:0 0 12px 1px rgba(145,200,85,.35);}50%{box-shadow:0 0 20px 5px rgba(145,200,85,.65);}}
+
+/* scroll viewport */
+#tlTrackWrap{position:absolute;inset:0;z-index:5;overflow:hidden;cursor:grab;}
+#tlTrackWrap.grabbing{cursor:grabbing;}
+/* the moving world: everything that scrolls lives in here */
+#tlWorld{position:absolute;top:0;left:0;height:100%;will-change:transform;}
+
+/* baseline the leopard walks + money-line rides */
+#tlBaseline{position:absolute;left:0;bottom:480px;height:1px;background:rgba(255,255,255,.16);}
+#tlMoney{position:absolute;left:0;bottom:360px;height:360px;pointer-events:none;}
+
+/* prowling leopard (fixed horizontally in viewport, world moves under it) */
+#tlLeopard{position:absolute;bottom:432px;width:100px;z-index:8;opacity:.95;filter:drop-shadow(0 14px 22px rgba(0,0,0,.4)) brightness(0) saturate(100%) invert(76%) sepia(28%) saturate(628%) hue-rotate(41deg) brightness(97%) contrast(88%);pointer-events:none;transform-origin:bottom center;}
+#tlLeopard:not(.walking){animation:leofloat 3.4s ease-in-out infinite;}
+@keyframes leofloat{
+  0%,100%{transform:var(--leoflip,scaleX(1)) translateY(0);}
+  50%    {transform:var(--leoflip,scaleX(1)) translateY(-5px);}
+}
+#tlLeopard.walking{animation:prowl .62s ease-in-out infinite;}
+@keyframes prowl{
+  0%   {transform:var(--leoflip,scaleX(1)) translateY(0)    rotate(0deg)   scaleY(1);}
+  25%  {transform:var(--leoflip,scaleX(1)) translateY(-4px) rotate(-.6deg) scaleY(1.02);}
+  50%  {transform:var(--leoflip,scaleX(1)) translateY(0)    rotate(0deg)   scaleY(0.99);}
+  75%  {transform:var(--leoflip,scaleX(1)) translateY(-4px) rotate(.6deg)  scaleY(1.02);}
+  100% {transform:var(--leoflip,scaleX(1)) translateY(0)    rotate(0deg)   scaleY(1);}
+}
+
+/* beat cards on the line — dot rides the money-line curve via --lift */
+.beat{position:absolute;bottom:480px;z-index:10;opacity:0;transition:opacity .9s var(--ease);}
+.beat.revealed{opacity:1;}          /* fades in the first time it enters view (drag reveal) */
+.beat.beat-off{opacity:0!important;pointer-events:none;}  /* filtered out */
+.beat.dim{opacity:.1;filter:grayscale(1);}
+.beat .bdot{position:absolute;left:0;bottom:var(--lift,0px);width:15px;height:15px;border-radius:50%;background:var(--cat);transform:translate(-50%,50%);box-shadow:0 0 0 5px color-mix(in srgb,var(--cat) 22%,transparent);z-index:2;}
+.beat .bstem{position:absolute;left:0;width:1.5px;background:linear-gradient(var(--cat),transparent);}
+.beat.up .bstem{bottom:var(--lift,0px);height:var(--stem,150px);}
+.beat.down .bstem{top:calc(-1 * var(--lift,0px));height:var(--stem,150px);}
+.beat .bcard{position:absolute;left:0;transform:translateX(-50%);width:280px;}
+.beat.up .bcard{bottom:calc(var(--lift,0px) + var(--stem,150px));padding-bottom:18px;}
+.beat.down .bcard{top:calc(var(--stem,150px) - var(--lift,0px));padding-top:18px;}
+.beat .byear{font-family:var(--amur-font-display);font-size:36px;color:#fff;line-height:1;}
+.beat .bcat{font-family:var(--amur-font-body);font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin:8px 0 6px;color:var(--cat);}
+.beat .btitle{font-family:var(--amur-font-display);font-size:20px;color:#fff;line-height:1.1;margin-bottom:6px;}
+.beat .btext{font-size:14px;color:rgba(255,255,255,.68);line-height:1.45;}
+
+/* hero beat — giant money/number. Nudged right of dead-center under the dot —
+   at 420px wide, perfect centering left it reading too far left of the peak. */
+.beat.hero .bcard{width:420px;transform:translateX(-32%);}
+.beat.hero .bbig{font-family:var(--amur-font-display);font-size:110px;line-height:.82;letter-spacing:-.02em;color:var(--cat);}
+.beat.hero .bbig small{font-size:46px;color:rgba(255,255,255,.85);}
+/* stat hero (e.g. 30 Years) — green number over white italic serif label */
+.beat.hero .bbig.bstat{font-size:150px;line-height:.8;}
+.beat.hero .bstat-label{font-family:var(--amur-font-display);font-style:italic;font-size:52px;line-height:1;color:#fff;margin-top:6px;}
+
+/* future / closing placeholder beat — aspirational, forward-looking */
+.beat.future .bcard{width:460px;}
+.beat.future .future-eyebrow{color:var(--amur-green-500);font-size:13px;letter-spacing:.2em;margin-bottom:14px;}
+.beat.future .future-title{font-family:var(--amur-font-display);font-size:56px;line-height:1.02;color:#fff;margin-bottom:10px;}
+.beat.future .future-sub{font-family:var(--amur-font-display);font-style:italic;font-size:34px;color:var(--amur-green-500);}
+.beat.future .bdot-future{background:var(--amur-green-500);box-shadow:0 0 0 6px rgba(145,200,85,.25),0 0 24px 4px rgba(145,200,85,.6);animation:futurepulse 2.6s ease-in-out infinite;}
+@keyframes futurepulse{0%,100%{box-shadow:0 0 0 6px rgba(145,200,85,.22),0 0 22px 3px rgba(145,200,85,.5);}50%{box-shadow:0 0 0 10px rgba(145,200,85,.12),0 0 34px 8px rgba(145,200,85,.8);}}
+.beat.hero .btitle{font-size:22px;}
+
+/* portal below the baseline — a living, particle-driven gateway into the tunnel.
+   Sibling of .bcard (not nested in it), positioned independently so the future
+   card's own text/spacing is untouched by whatever the portal does. */
+/* starts exactly at the future dot (same lift-offset math as .beat.down .bstem)
+   and runs down to the portal, so it visually connects the two regardless of
+   how high the closing dot sits on the money-line curve. */
+.portal-stem{position:absolute;left:0;top:calc(-1 * var(--lift,0px));width:1.5px;
+  height:calc(var(--lift,0px) + 42px);transform:translateX(-50%);z-index:11;
+  background:linear-gradient(rgba(145,200,85,.85),rgba(145,200,85,.15));}
+.portal{position:absolute;left:0;top:42px;transform:translateX(-50%);z-index:12;
+  display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer;
+  transition:transform .25s var(--ease);}
+.portal:active{transform:translateX(-50%) scale(.94);}
+.portal-orb{position:relative;width:150px;height:150px;}
+.portal-glow{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%, rgba(145,200,85,.4) 0%, rgba(145,200,85,.12) 45%, transparent 72%);
+  animation:portalGlowPulse 3.6s ease-in-out infinite;}
+@keyframes portalGlowPulse{0%,100%{opacity:.7;transform:scale(1);}50%{opacity:1;transform:scale(1.08);}}
+.portal-canvas{position:absolute;inset:0;width:150px;height:150px;}
+.portal-leopard{position:absolute;top:52px;left:50%;width:38px;height:auto;
+  transform:translateX(-50%);z-index:1;pointer-events:none;
+  filter:brightness(0) saturate(100%) invert(76%) sepia(28%) saturate(628%) hue-rotate(41deg) brightness(97%) contrast(88%)
+    drop-shadow(0 0 8px rgba(145,200,85,.75));
+  animation:portalFloat 3.4s ease-in-out infinite;}
+@keyframes portalFloat{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(-6px);}}
+.portal-label{font-family:var(--amur-font-body);font-weight:700;font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:rgba(255,255,255,.65);}
+
+/* The full "future" experience now lives in its own file (amur-future.html) —
+   the portal below just links there instead of opening an in-page overlay. */
+
+/* era divider markers in the world */
+.eraMark{position:absolute;bottom:480px;top:150px;width:1px;background:linear-gradient(rgba(255,255,255,.15),transparent);z-index:6;}
+.eraMark .elabel{position:absolute;top:0;left:20px;font-family:var(--amur-font-body);font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.4);white-space:nowrap;}
+
+#tlScrollHint{position:absolute;bottom:180px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.5);font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;z-index:16;display:flex;align-items:center;gap:12px;pointer-events:none;transition:opacity .5s;}
+#tlScrollHint svg{width:26px;height:14px;stroke:rgba(255,255,255,.5);}
+
+/* left/right arrow controls — flank the bottom nav */
+.tl-arrow{position:absolute;bottom:38px;z-index:79;width:56px;height:56px;border-radius:50%;
+  background:rgba(6,24,24,.6);backdrop-filter:blur(16px);border:1.5px solid rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:background .25s var(--ease),transform .15s var(--ease),opacity .3s;}
+.tl-arrow svg{width:26px;height:26px;stroke:#fff;}
+.tl-arrow:active{transform:scale(.9);background:var(--amur-green-500);}
+.tl-arrow:active svg{stroke:var(--amur-teal-100);}
+.tl-arrow.disabled{opacity:.2;pointer-events:none;}
+#tlArrowL{left:calc(50% - 243px);}
+#tlArrowR{left:calc(50% + 187px);}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ========== L1 ATTRACT ========== -->
+  <section id="attract" class="screen active">
+    <div class="bloom"></div>
+    <video id="leopardVideo" muted loop playsinline autoplay src="assets/media/LeopardVideo.mp4"></video>
+    <canvas id="walkCanvas"></canvas>
+    <div id="attractWatermarkMask"></div>
+    <div id="attractGrad"></div>
+    <div id="attractContent">
+      <img class="mark" src="assets/logos/logo-horizontal-dual-white.svg" alt="Amur">
+      <h1>Celebrating<br><em>30 Years</em></h1>
+      <p class="sub">Placeholder — thirty years of building trust, one deal at a time. Tonight we look back at where we started, celebrate how far we've come, and step into what's next.</p>
+    </div>
+    <img id="leopardBg" src="assets/media/lepardWide.jpg" alt="">
+    <div id="suiteBloom"></div>
+    <div id="suiteHeader">
+      <h2 class="suite-h">The <em>Amur Suite</em></h2>
+      <p class="suite-sub">One connected platform for every side of the deal — partners, customers, and the teams behind them.</p>
+    </div>
+    <div id="suiteReveal">
+      <div class="suite-dock" id="suiteDock"></div>
+    </div>
+    <div id="tapHint">Touch anywhere to begin</div>
+  </section>
+
+  <!-- ========== L2 EXHIBIT SCENE ========== -->
+  <section id="product" class="screen">
+    <div id="prodScene">
+      <div class="sceneBloom" id="sceneBloom"></div>
+    </div>
+    <div class="topbar display-only">
+      <div class="tb-title" id="prodCrumb">The Amur Suite</div>
+    </div>
+    <div id="prodEditorial">
+      <div class="eyebrow" id="prodEyebrow">PRODUCT</div>
+      <h1 id="prodTitle">Product</h1>
+      <p class="lede" id="prodLede"></p>
+    </div>
+    <div id="prodStage">
+      <div id="mockHost"></div>
+    </div>
+    <div id="prodCaption">
+      <div class="cap-eyebrow" id="capEyebrow"></div>
+      <div class="cap-line" id="capLine"></div>
+      <div class="cap-more" id="capMore" style="display:none">
+        Go deeper
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CINEMATIC TIMELINE ========== -->
+  <section id="timeline" class="screen">
+    <div id="tlSky"></div>
+    <div id="tlEraGhost"></div>
+    <div class="tl-header">
+      <div class="tlh-stars"></div>
+      <img class="tlh-mark" src="assets/logos/logo-horizontal-dual-white.svg" alt="Amur">
+      <div class="tl-header-crumb">
+        <span>30 Years of Amur</span>
+        <span class="tlh-dot"></span>
+        <span id="tlhEra">The Axis Years</span>
+      </div>
+    </div>
+    <div id="tlFilters"><span class="flab">Filter</span></div>
+    <div id="tlTrackWrap">
+      <div id="tlWorld">
+        <div id="tlBaseline"></div>
+        <svg id="tlMoney" preserveAspectRatio="none"></svg>
+      </div>
+      <img id="tlLeopard" src="assets/logos/logo-leopard.svg" alt="">
+    </div>
+    <div id="tlScrollHint">
+      <svg viewBox="0 0 30 14" fill="none"><path d="M2 7h26M22 2l6 5-6 5"/></svg>
+      Drag to explore 30 years
+    </div>
+    <button id="tlArrowL" class="tl-arrow" aria-label="Scroll left">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <button id="tlArrowR" class="tl-arrow" aria-label="Scroll right">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </section>
+
+  <!-- ========== L3 OVERLAY ========== -->
+  <div id="overlay">
+    <div id="popup">
+      <div class="puhead">
+        <div class="eyebrow" id="puEyebrow">DETAIL</div>
+        <h2 id="puTitle">Detail</h2>
+        <div class="puclose" id="puClose">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </div>
+      </div>
+      <div class="pubody" id="puBody"></div>
+    </div>
+  </div>
+
+  <!-- ========== PERSISTENT TIMELINE SHORTCUT (every screen) ========== -->
+  <div class="tl-trigger" id="tlTrigger">
+    <div class="tlt-line">
+      <svg viewBox="0 0 220 34" preserveAspectRatio="none">
+        <path d="M2 22 Q 30 4 56 16 T 110 13 T 165 19 T 218 7" fill="none" stroke="rgba(145,200,85,.5)" stroke-width="2"/>
+      </svg>
+      <div class="tlt-dot"></div>
+    </div>
+    <div class="tlt-cap">30 Years</div>
+  </div>
+
+  <!-- ========== GLOBAL BOTTOM NAV (Golden Zone) ========== -->
+  <nav id="navbar">
+    <button class="nav-btn" id="navBack" data-nav="back">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>Back</span>
+    </button>
+    <button class="nav-btn" id="navSuite" data-nav="suite">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Suite</span>
+    </button>
+    <button class="nav-btn nav-home" id="navHome" data-nav="attract" title="Home">
+      <img src="assets/logos/logo-leopard.svg" alt="Home">
+    </button>
+    <button class="nav-btn" id="navTimeline" data-nav="timeline">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 12h18M7 12v5M12 12V6M17 12v3"/><circle cx="7" cy="17" r="1.4"/><circle cx="12" cy="6" r="1.4"/><circle cx="17" cy="15" r="1.4"/></svg>
+      <span>Timeline</span>
+    </button>
+    <button class="nav-btn" id="navMute" data-nav="mute">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" id="muteIcon"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6" class="mute-x"/><path d="M15.5 8.5a5 5 0 010 7M19 5a9 9 0 010 14" class="mute-waves"/></svg>
+      <span id="muteLabel">Sound</span>
+    </button>
+  </nav>
+
+  <!-- ripple/feedback layer (above everything, ignores pointer) -->
+  <div id="rippleLayer"></div>
+
+</div>
+<script>
+/* ============================================================
+   AMUR INTERACTIVE SHOWCASE — kiosk engine
+   Single-file, multi-touch-safe, idle-reset attract loop.
+   All content is data-driven: edit PRODUCTS and TIMELINE below.
+   ============================================================ */
+
+/* ---------- ICON HELPERS (inline, on-brand geometry) ---------- */
+const ICON = {
+  bolt:'<path d="M13 2L3 14h7l-1 8 10-12h-7z"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  doc:'<path d="M14 2H6v20h12V8z"/><path d="M14 2v6h6"/>',
+  handshake:'<path d="M12 12l3-3 4 4-3 3zM12 12L9 9 5 13l3 3z"/><path d="M2 13l3 3M22 13l-3 3"/>',
+  shield:'<path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 13h11l2-8H6"/>',
+  cpu:'<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  check:'<path d="M4 12l6 6L20 6"/>',
+  play:'<path d="M6 4l14 8-14 8z" fill="currentColor" stroke="none"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+};
+const svg = (path, cls='') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+
+/* ============================================================
+   DATA LAYER — edit freely. Count-agnostic.
+   ============================================================ */
+const ACCENT = {
+  green:'#91C855', teal:'#277A75', blue:'#50AAD2', orange:'#EB7D5F', gold:'#D89C39',
+};
+
+const PRODUCTS = [
+  {
+    id:'dealdash', name:'Deal Dash', icon:'bolt', accent:ACCENT.green,
+    eyebrow:'ORIGINATION',
+    headline:'Deal <em>Dash</em>',
+    lede:'Submit, track, and fund a deal without leaving one screen.',
+    mockup:'dealdash', device:'phone',
+    hotspots:[
+      { x:'62%', y:'46%', drive:'start',  eyebrow:'ONE SCREEN', line:'Everything a deal needs, in one place.',
+        detail:{eyebrow:'DEAL DASH', title:'One-screen application', body:'<p>Brokers and vendors start a deal from a single screen. Autofill pulls known customer and equipment data, so most fields are filled before anyone types.</p><div class="mini-stat"><div class="num">8 min</div><div class="lab">Median time to submit</div></div><div class="mini-stat"><div class="num">94%</div><div class="lab">First-pass completeness</div></div>'} },
+      { x:'50%', y:'20%', drive:'docs',   eyebrow:'GUIDED DOCS', line:'It asks for what this deal needs. Nothing more.' },
+      { x:'70%', y:'62%', drive:'review', eyebrow:'CONFIDENCE', line:'Review once. Submit once.' },
+      { x:'50%', y:'91%', drive:'done',   eyebrow:'SPEED', line:'A funding decision in about a day.',
+        detail:{eyebrow:'DEAL DASH', title:'Live deal status', body:'<p>A single timeline shows every stage. When credit or funding moves, the status updates instantly for everyone on the deal. No more calling in for an update.</p>'} },
+    ],
+  },
+  {
+    id:'pricingtool', name:'Pricing Tool', icon:'chart', accent:ACCENT.blue,
+    eyebrow:'STRUCTURING',
+    headline:'Pricing <em>Tool</em>',
+    lede:'Build and compare deal structures in seconds, not spreadsheets.',
+    mockup:'pricing', device:'desktop',
+    hotspots:[
+      { x:'26%', y:'48%', drive:'term',  eyebrow:'LIVE MATH', line:'Move the term. Watch it recalculate.',
+        detail:{eyebrow:'PRICING TOOL', title:'Instant structure builder', body:'<p>Slide the term or rate and the full payment schedule recalculates immediately. Compare structures side by side before anything reaches the customer.</p><div class="mini-stat"><div class="num">3x</div><div class="lab">Structures compared per deal</div></div>'} },
+      { x:'26%', y:'66%', drive:'rate',  eyebrow:'APPROVAL-AWARE', line:'Quotes that survive credit review.' },
+      { x:'75%', y:'40%', eyebrow:'SHAREABLE', line:'A branded quote, ready in one tap.' },
+    ],
+  },
+  {
+    id:'customercenter', name:'Customer Center', icon:'handshake', accent:ACCENT.teal,
+    eyebrow:'SELF-SERVICE',
+    headline:'Customer <em>Center</em>',
+    lede:'A white-glove home for customers to manage their financing.',
+    mockup:'customer', device:'phone',
+    hotspots:[
+      { x:'50%', y:'34%', drive:'home', eyebrow:'ONE HOME', line:'Statements, payments, documents. All here.',
+        detail:{eyebrow:'CUSTOMER CENTER', title:'Everything in one place', body:'<p>Customers see active agreements, upcoming payments, and full document history without calling anyone. Self-service that feels premium, not abandoned.</p>'} },
+      { x:'50%', y:'60%', drive:'upload', eyebrow:'SECURE UPLOAD', line:'Send a document. Encrypted, guided, done.' },
+      { x:'82%', y:'20%', eyebrow:'HUMAN HELP', line:'Self-service never means alone.' },
+    ],
+  },
+  {
+    id:'dealcoach', name:'Deal Coach', icon:'cpu', accent:ACCENT.green,
+    eyebrow:'AI INTELLIGENCE',
+    headline:'Deal <em>Coach</em>',
+    lede:'Deal intelligence that thinks alongside your team.',
+    mockup:'coach', device:'desktop',
+    hotspots:[
+      { x:'28%', y:'40%', drive:'action', eyebrow:'NEXT BEST MOVE', line:'The one thing that moves this deal forward.',
+        detail:{eyebrow:'DEAL COACH', title:'Smart next-best-action', body:'<p>Deal Coach reads every open deal and recommends the highest-impact next step. A partner that scouts ahead, curious and tenacious, so nothing stalls. Every recommendation is explainable.</p>'} },
+      { x:'72%', y:'52%', drive:'flag', eyebrow:'EARLY SIGNAL', line:'Deals that need you, flagged before they slip.' },
+      { x:'72%', y:'74%', eyebrow:'EXPLAINABLE', line:'You see why, not just what.' },
+    ],
+  },
+];
+
+/* Attract-screen suite dock — the real Amur Suite lineup, split by
+   category. Icon bodies ported from the suite-showcase reference (viewBox
+   0 0 32 32); rendered via suiteIcon() below. */
+const SUITE_ICONS = {
+  paw:'<circle cx="10" cy="10" r="2.4" fill="#91C855"/><circle cx="16" cy="8" r="2.4" fill="#91C855"/><circle cx="22" cy="10" r="2.4" fill="#91C855"/><circle cx="25" cy="16" r="2" fill="#538E37"/><path d="M16 14c-4 0-7 3-7 6.5S12 26 16 26s7-2 7-5.5S20 14 16 14Z" fill="#91C855"/>',
+  submit:'<rect x="7" y="6" width="14" height="20" rx="2"/><path d="M10 12h8M10 16h8M10 20h5"/><path d="M20 23l3 3 5-6"/>',
+  credit:'<rect x="5" y="9" width="22" height="15" rx="2.5"/><path d="M5 14h22"/><path d="M9 20h5"/>',
+  docreq:'<path d="M9 5h9l5 5v17H9z"/><path d="M18 5v5h5"/><path d="M13 16h7M13 20h4"/><circle cx="22" cy="22" r="4"/><path d="M22 20.5v1.5l1 1"/>',
+  dash:'<rect x="5" y="6" width="10" height="8" rx="1.6"/><rect x="18" y="6" width="9" height="12" rx="1.6"/><rect x="5" y="17" width="10" height="9" rx="1.6"/><rect x="18" y="21" width="9" height="5" rx="1.6"/>',
+  calc:'<rect x="7" y="4" width="18" height="24" rx="2.5"/><rect x="10" y="7" width="12" height="5" rx="1"/><path d="M11 17h.01M16 17h.01M21 17h.01M11 22h.01M16 22h.01M21 22h2"/>',
+  coach:'<path d="M16 4l3.5 7 7.5 1-5.5 5.3 1.4 7.7L16 28l-6.9 4 1.4-7.7L5 19l7.5-1L16 4Z" fill="#91C855" stroke="#538E37" stroke-width="1.4" stroke-linejoin="round"/>',
+  payopt:'<circle cx="16" cy="16" r="11"/><path d="M16 10v12M13 13h4.5a2 2 0 010 4H14a2 2 0 000 4h5"/>',
+  selfdoc:'<path d="M8 5h11l6 6v16H8z"/><path d="M19 5v6h6"/><path d="M12 15l2.5 2.5L20 12"/><path d="M12 21h9"/>',
+  cust:'<circle cx="16" cy="11" r="5"/><path d="M6 27c0-5.5 4.5-9 10-9s10 3.5 10 9"/>',
+  edoc:'<path d="M8 5h11l6 6v16H8z"/><path d="M19 5v6h6"/><path d="M11 22c2-3 4 1 6-1s3 1 4 0"/>',
+  enotary:'<circle cx="16" cy="13" r="7"/><path d="M12 12l3 3 5-5"/><path d="M11 19l-2 8 7-3 7 3-2-8"/>',
+  workbench:'<path d="M5 12h22"/><path d="M8 12v13M24 12v13M5 25h22"/><path d="M11 6l5 6 5-6"/><circle cx="16" cy="6" r="1.6" fill="#91C855"/>',
+  sense:'<path d="M16 6a7 7 0 00-4 12.7V22a2 2 0 002 2h4a2 2 0 002-2v-3.3A7 7 0 0016 6Z" fill="#91C855"/><path d="M13 27h6" stroke="#538E37" stroke-width="1.7" stroke-linecap="round"/><path d="M14 24h4" stroke="#1E4646" stroke-width="1.4" stroke-linecap="round"/>',
+};
+const suiteIcon = key => `<svg viewBox="0 0 32 32" fill="none" stroke="#91C855" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SUITE_ICONS[key]||''}</svg>`;
+
+const SUITE_APPS = [
+  { id:'paw', cat:'partners', name:'Partner Access Workspace', icon:'paw' },
+  { id:'submit', cat:'partners', name:'Auto App Submission', icon:'submit', img:'assets/media/Icon_AutoApp.jpg' },
+  { id:'credit', cat:'partners', name:'Credit Conditions', icon:'credit' },
+  { id:'docreq', cat:'partners', name:'Online Doc Requests', icon:'docreq' },
+  { id:'dash', cat:'partners', name:'Deal Dash', icon:'dash', product:'dealdash', img:'assets/media/Icon_DealDash.jpg' },
+  { id:'calc', cat:'partners', name:'Payment Calculator', icon:'calc', product:'pricingtool' },
+  { id:'coach', cat:'partners', name:'Deal Coach', icon:'coach', product:'dealcoach' },
+  { id:'sense', cat:'partners', name:'Deal Sense', icon:'sense' },
+  { id:'payopt', cat:'partners', name:'Payment Options to Customers', icon:'payopt', product:'pricingtool' },
+  { id:'selfdoc', cat:'partners', name:'Self-Service Docs', icon:'selfdoc' },
+  { id:'sendcredit', cat:'partners', name:'Credit Conditions to Customers', icon:'credit' },
+  { id:'cust', cat:'customers', name:'Customer Access Workspace', icon:'cust', product:'customercenter' },
+  { id:'edoc', cat:'customers', name:'E-Docs', icon:'edoc', product:'customercenter' },
+  { id:'enotary', cat:'customers', name:'E-Notary', icon:'enotary', product:'customercenter' },
+  { id:'entcoach', cat:'enterprise', name:'Deal Coach', icon:'coach', product:'dealcoach' },
+  { id:'workbench', cat:'enterprise', name:'Deal Workbench', icon:'workbench' },
+];
+const SUITE_CATS = [
+  { key:'partners', label:'Partners' },
+  { key:'customers', label:'Customers' },
+  { key:'enterprise', label:'Enterprise' },
+];
+
+/* Real Amur / Axis Capital history — 30 years, threaded + era-tagged.
+   thread: sec (securitizations) | growth | people | recognition | milestone
+   money: securitization $M value, drives the money-line curve. */
+const TL_ERAS = [
+  { id:'axis',  label:'The Axis Years',   range:'1996 – 2015', accent:'#1E4646' },
+  { id:'amur',  label:'Becoming Amur',    range:'2016 – 2020', accent:'#277A75' },
+  { id:'scale', label:'Breakout Growth',  range:'2021 – 2026', accent:'#538E37' },
+  { id:'future',label:'What\u2019s Next',      range:'2026 →',      accent:'#91C855' },
+];
+const TL_THREADS = {
+  sec:        { label:'Securitizations', color:'#91C855' },
+  growth:     { label:'Growth & Scale',  color:'#50AAD2' },
+  people:     { label:'People & Culture',color:'#EB7D5F' },
+  recognition:{ label:'Recognition',     color:'#FCE460' },
+  milestone:  { label:'Milestones',      color:'#D4FCA9' },
+  future:     { label:'Future',          color:'#91C855', noFilter:true },  // closing beat; not a filter pill
+};
+const TL_EVENTS = [
+  { year:'1996', era:'axis',  thread:'milestone', title:'The beginning', text:'Axis Capital is founded in Grand Island, Nebraska.' },
+  { year:'1999', era:'axis',  thread:'recognition', title:'BBB accreditation', text:'Axis Capital earns Better Business Bureau accreditation.' },
+  { year:'2000s',era:'axis',  thread:'growth', title:'Going national', text:'Axis grows from a local leasing company into a national equipment finance provider.' },
+  { year:'2016', era:'amur',  thread:'growth', title:'Five regional offices', text:'National sales footprint expands to five regional offices.' },
+  { year:'2016', era:'amur',  thread:'sec', money:201.2, title:'Fourth securitization', text:'Completes its fourth term securitization, ~$201.2M.' },
+  { year:'2016', era:'amur',  thread:'milestone', hero:true, title:'Axis becomes Amur', text:'Celebrates 20 years and rebrands as Amur Equipment Finance.' },
+  { year:'2018', era:'amur',  thread:'people', title:'Great Place to Work', text:'Begins its ongoing Great Place to Work certification streak.' },
+  { year:'2020', era:'amur',  thread:'recognition', title:'Top 100, No. 63', text:'Advances to No. 63 in Monitor’s Top 100 equipment finance rankings.' },
+  { year:'2020', era:'amur',  thread:'sec', money:226.3, title:'Eighth securitization', text:'Completes its eighth term securitization, $226.3M.' },
+  { year:'2020', era:'amur',  thread:'growth', title:'Investing through COVID', text:'Continues investing in facilities, technology, and growth through the pandemic.' },
+  { year:'2021', era:'scale', thread:'milestone', title:'25 years', text:'Amur celebrates 25 years in business.' },
+  { year:'2021', era:'scale', thread:'sec', money:346, title:'Largest yet: $346M', text:'Ninth and largest-ever term securitization at the time, $346M.' },
+  { year:'2021', era:'scale', thread:'recognition', title:'Best Workplace for Innovators', text:'Recognized by Fast Company as a Best Workplace for Innovators.' },
+  { year:'2022', era:'scale', thread:'sec', money:483, title:'Tenth securitization', text:'Completes its tenth term securitization, $483M.' },
+  { year:'2022', era:'scale', thread:'growth', title:'Largest & fastest-growing', text:'Recognized as the largest and fastest-growing independent equipment finance provider serving small businesses.' },
+  { year:'2022', era:'scale', thread:'sec', money:1000, hero:true, title:'~$1B in a year', text:'Eleventh securitization brings<br>total notes issued during<br>the year to nearly $1 billion.' },
+  { year:'2023', era:'scale', thread:'sec', money:377, title:'Twelfth securitization', text:'Completes its twelfth term securitization, $377M.' },
+  { year:'2023', era:'scale', thread:'growth', title:'Record October', text:'Records its strongest October originations performance in company history.' },
+  { year:'2023', era:'scale', thread:'people', title:'Sixth GPTW certification', text:'Earns its sixth consecutive Great Place to Work certification.' },
+  { year:'2024', era:'scale', thread:'sec', money:406.3, title:'Thirteenth securitization', text:'Completes its thirteenth term securitization, $406.3M.' },
+  { year:'2024', era:'scale', thread:'people', title:'Rich Chenitz joins', text:'Rich Chenitz joins Amur as Chief Commercial Officer.' },
+  { year:'2024', era:'scale', thread:'growth', title:'Leading Edge launches', text:'Launches the Leading Edge financing product and a dedicated franchise-finance vertical.' },
+  { year:'2024', era:'scale', thread:'sec', money:476.25, hero:true, title:'Largest ever: $476M', text:'Fourteenth and largest-ever term securitization, $476.25M.' },
+  { year:'2024', era:'scale', thread:'growth', title:'$4B cumulative', text:'Surpasses $4 billion in cumulative secured-note issuance.' },
+  { year:'2024', era:'scale', thread:'growth', hero:true, title:'$2B portfolio', text:'Portfolio exceeds $2 billion.' },
+  { year:'2024', era:'scale', thread:'growth', title:'Record originations', text:'Funds more than $960M for nearly 11,000 customers.' },
+  { year:'2025', era:'scale', thread:'sec', money:329.25, title:'Fifteenth securitization', text:'Completes its fifteenth term securitization, $329.25M.' },
+  { year:'2026', era:'scale', thread:'milestone', hero:true, stat:{num:'30', label:'Years'}, title:'30 years', text:'Amur celebrates 30 years in business.' },
+  { year:'2026', era:'scale', thread:'people', title:'Eighth GPTW certification', text:'Earns its eighth consecutive Great Place to Work certification.' },
+  { year:'', era:'future', thread:'future', future:true, eyebrow:'What\u2019s Next', title:'The Future of Equipment Finance', text:'with Amur' },
+];
+
+/* ============================================================
+   STAGE SCALING — design canvas 1920x1080, scale to fill
+   ============================================================ */
+const stage = document.getElementById('stage');
+function fit(){
+  const sw = window.innerWidth, sh = window.innerHeight;
+  const scale = Math.min(sw/1920, sh/1080);
+  stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
+}
+window.addEventListener('resize', fit); fit();
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+const screens = {};
+document.querySelectorAll('.screen').forEach(s=>screens[s.id]=s);
+let current = 'attract';
+let navHistory = [];  // for Back button
+const navbar = document.getElementById('navbar');
+
+function go(id, fromBack){
+  // the suite reveal lives inside the attract screen itself, so "already on
+  // attract" must not block Home from resetting back to the bare screensaver
+  if(id===current && !(id==='attract' && suiteRevealed)) return;
+  if(!fromBack && current) navHistory.push(current);
+  screens[current].classList.remove('active');
+  screens[id].classList.add('active');
+  current = id;
+  if(id==='attract'){ buildSuite(); navHistory=[]; }
+  if(id==='timeline'){ layoutTimeline(); }
+  updateNav();
+  resetIdle();
+}
+function updateNav(){
+  // bar hidden only on the bare pre-reveal screensaver; shown once the suite is up
+  if(current==='attract' && !suiteRevealed){ navbar.classList.remove('show'); }
+  else navbar.classList.add('show');
+  // Back disabled with no history; Suite disabled once the suite is already showing
+  document.getElementById('navBack').classList.toggle('disabled', navHistory.length===0);
+  document.getElementById('navSuite').classList.toggle('disabled', current==='attract' && suiteRevealed);
+  document.getElementById('navTimeline').classList.toggle('disabled', current==='timeline');
+  document.getElementById('tlTrigger')?.classList.toggle('disabled', current==='timeline');
+}
+/* bottom-bar buttons */
+document.querySelectorAll('[data-nav]').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const n = el.dataset.nav;
+    if(n==='back'){ const prev = navHistory.pop(); if(prev){ closePopup(); go(prev, true);} }
+    else if(n==='mute'){ toggleSound(); }
+    else if(n==='suite'){ closePopup(); go('attract'); revealSuite(); }
+    else { closePopup(); go(n); }
+  });
+});
+
+/* ============================================================
+   IDLE RESET — return to attract after inactivity
+   ============================================================ */
+let idleTimer;
+const IDLE_MS = 60000;
+function resetIdle(){
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(()=>{ if(current!=='attract'){ closePopup(); go('attract'); } }, IDLE_MS);
+}
+['pointerdown','pointermove','touchstart'].forEach(ev=>
+  document.addEventListener(ev, resetIdle, {passive:true}));
+resetIdle();
+
+/* First touch on attract fades the leopard back and rises the suite dock
+   (dramatic entrance, stays on attract — the suite dock IS the destination,
+   there's no separate hub screen to jump to). Further background taps once
+   revealed are a no-op; the dock's own icons and the timeline trigger are
+   the only next steps from here. */
+screens.attract.addEventListener('pointerdown', e=>{
+  if(e.target.closest('.suite-item') || e.target.closest('.tl-trigger') || e.target.closest('.pill')) return;
+  if(!suiteRevealed){ revealSuite(); }
+});
+
+/* ============================================================
+   L1 — AMUR SUITE REVEAL
+   On load: leopard video screensaver plays, plain attract copy shows.
+   First tap: attract copy fades out, the wide leopard still fades in
+   (faded, blended via screen mode) as a backdrop, and the suite dock
+   rises from off-stage-bottom to stage center — headline, then each
+   category's icons staggered in, then the timeline trigger.
+   Tapping an app icon with a mapped exhibit opens it directly; unmapped
+   apps are a no-op for now. Tapping the timeline trigger (a drawn line,
+   not a button) goes straight to the timeline.
+   ============================================================ */
+let suiteRevealed = false;
+
+function buildSuiteDock(){
+  const dock = document.getElementById('suiteDock');
+  dock.innerHTML = '';
+  SUITE_CATS.forEach(cat=>{
+    const apps = SUITE_APPS.filter(a=>a.cat===cat.key);
+    const col = document.createElement('div'); col.className='suite-cat';
+    const row = document.createElement('div'); row.className='suite-row';
+    // fixed 3 rows: as many columns as needed to fit every app, filled column-first
+    const cols = Math.max(1, Math.ceil(apps.length/3));
+    row.style.gridTemplateColumns = `repeat(${cols}, 112px)`;
+    apps.forEach(a=>{
+      const item = document.createElement('div');
+      item.className='suite-item';
+      const iconHtml = a.img ? `<img src="${a.img}" alt="">` : suiteIcon(a.icon);
+      item.innerHTML = `<div class="suite-icon">${iconHtml}</div><div class="suite-item-label">${a.name}</div>`;
+      item.addEventListener('click', e=>{
+        e.stopPropagation();
+        const pageId = a.id==='entcoach' ? 'coach' : a.id; // Enterprise's Deal Coach shares Partners' page
+        location.href = 'app-'+pageId+'.html';
+      });
+      row.appendChild(item);
+    });
+    const label = document.createElement('div'); label.className='suite-catlabel'; label.textContent = cat.label;
+    col.appendChild(row); col.appendChild(label);
+    dock.appendChild(col);
+  });
+}
+
+function buildSuite(){
+  suiteRevealed = false;
+  document.getElementById('tapHint')?.classList.remove('gone');
+  document.getElementById('attractContent')?.classList.remove('fade-out');
+  document.getElementById('leopardBg')?.classList.remove('show');
+  document.getElementById('suiteBloom')?.classList.remove('show');
+  document.getElementById('suiteHeader')?.classList.remove('show');
+  document.getElementById('suiteReveal')?.classList.remove('show');
+  const video = document.getElementById('leopardVideo');
+  video?.classList.remove('hide');
+  video?.play().catch(()=>{});
+  buildSuiteDock();
+}
+
+function revealSuite(){
+  if(suiteRevealed) return;
+  suiteRevealed = true;
+  document.getElementById('tapHint')?.classList.add('gone');
+  document.getElementById('attractContent')?.classList.add('fade-out');
+  // morph: screensaver video dissolves out as the still leopard image dissolves in
+  const video = document.getElementById('leopardVideo');
+  video?.classList.add('hide');
+  setTimeout(()=>video?.pause(), 1200);
+  document.getElementById('leopardBg')?.classList.add('show');
+  document.getElementById('suiteBloom')?.classList.add('show');
+  document.getElementById('suiteHeader')?.classList.add('show');
+  document.getElementById('suiteReveal')?.classList.add('show');
+  document.querySelectorAll('#suiteDock .suite-item').forEach((el,i)=>{
+    el.style.transitionDelay = (i*0.045)+'s';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('show')));
+    setTimeout(()=>{ el.style.transitionDelay=''; }, 1000+i*45);
+  });
+  updateNav();
+}
+
+document.getElementById('tlTrigger')?.addEventListener('click', e=>{ e.stopPropagation(); go('timeline'); });
+
+/* ============================================================
+   L1 — CANVAS LEOPARD WALK (fallback until real video)
+   A simple parallax "prowl" silhouette sweeping across.
+   Real video: set #leopardVideo src and remove canvas.
+   ============================================================ */
+const wc = document.getElementById('walkCanvas');
+const wctx = wc.getContext('2d');
+function sizeCanvas(){ wc.width=1920; wc.height=1080; }
+sizeCanvas();
+let paw = 0;
+function drawWalk(t){
+  wctx.clearRect(0,0,1920,1080);
+  // faint moving "grass"/ground streaks for motion sense
+  wctx.globalAlpha = 0.06;
+  wctx.strokeStyle = '#91C855'; wctx.lineWidth = 2;
+  const off = (t*0.05)%80;
+  for(let i=-1;i<26;i++){
+    const x = i*80 - off;
+    wctx.beginPath(); wctx.moveTo(x,900); wctx.lineTo(x+40,1080); wctx.stroke();
+  }
+  wctx.globalAlpha = 1;
+  requestAnimationFrame(drawWalk);
+}
+// Real video is in place (#leopardVideo) — canvas only kicks in if that video fails to load.
+const leopardVideoEl = document.getElementById('leopardVideo');
+if(leopardVideoEl.getAttribute('src')){
+  leopardVideoEl.addEventListener('error', ()=>requestAnimationFrame(drawWalk), {once:true});
+} else {
+  requestAnimationFrame(drawWalk);
+}
+
+/* ============================================================
+   MOCKUPS — live, in-brand device UIs the hotspots can pilot.
+   Each mockup exposes build(host) and goto(step).
+   ============================================================ */
+const MOCKUPS = {};
+
+/* ---- Deal Dash (phone) ---- */
+MOCKUPS.dealdash = (function(){
+  let sc, step='start';
+  const S = {
+    start:()=>`<div class="dd-appbar"><span class="dd-back">‹</span><span>New Deal</span><span class="dd-dots">⋯</span></div>
+      <div class="dd-body"><div class="dd-eyebrow">STEP 1 OF 3</div><h4 class="dd-h">Start a deal</h4>
+      <div class="dd-field"><label>Customer</label><div class="dd-val">Redwater</div></div>
+      <div class="dd-field"><label>Equipment</label><div class="dd-val">2026 Kenworth T880 Rolloff</div></div>
+      <div class="dd-field"><label>Amount</label><div class="dd-val dd-amount">$267,280.92</div></div>
+      <div class="dd-note">Autofilled from customer record</div></div>
+      <button class="dd-cta" data-n="docs">Continue</button>`,
+    docs:()=>`<div class="dd-appbar"><span class="dd-back" data-n="start">‹</span><span>Documents</span><span class="dd-dots">⋯</span></div>
+      <div class="dd-body"><div class="dd-eyebrow">STEP 2 OF 3</div><h4 class="dd-h">What we need</h4>
+      <div class="dd-doc"><span class="dd-check">✓</span> Driver's license</div>
+      <div class="dd-doc"><span class="dd-check">✓</span> Business license</div>
+      <div class="dd-doc dd-doc-wait"><span class="dd-ring"></span> Bank statements</div>
+      <div class="dd-note">Only what this deal needs</div></div>
+      <button class="dd-cta" data-n="review">Continue</button>`,
+    review:()=>`<div class="dd-appbar"><span class="dd-back" data-n="docs">‹</span><span>Review</span><span class="dd-dots">⋯</span></div>
+      <div class="dd-body"><div class="dd-eyebrow">STEP 3 OF 3</div><h4 class="dd-h">Ready to submit</h4>
+      <div class="dd-summary"><div class="dd-srow"><span>Redwater</span><span>$267,280.92</span></div>
+      <div class="dd-srow dd-muted"><span>60 mo · 13.99%</span><span>OID547892</span></div></div>
+      <div class="dd-note">One screen. No portal maze.</div></div>
+      <button class="dd-cta" data-n="done">Submit deal</button>`,
+    done:()=>`<div class="dd-appbar"><span></span><span>Submitted</span><span></span></div>
+      <div class="dd-body dd-center"><div class="dd-bigcheck">✓</div><h4 class="dd-h">Deal submitted</h4>
+      <div class="dd-eyebrow" style="color:var(--amur-green-300)">DECISION IN ~1 DAY</div>
+      <div class="dd-track"><div class="dd-tstep on">Submitted</div><div class="dd-tstep">Review</div><div class="dd-tstep">Funded</div></div></div>
+      <button class="dd-cta dd-ghost" data-n="start">Start another</button>`,
+  };
+  function draw(){ sc.innerHTML=S[step](); sc.classList.remove('dd-in');void sc.offsetWidth;sc.classList.add('dd-in');
+    sc.querySelectorAll('[data-n]').forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();goto(e.dataset.n);})); }
+  function goto(s){ if(S[s]){step=s;draw();} }
+  function build(host){ step='start'; host.innerHTML=`<div class="dd-phone"><div class="dd-notch"></div><div class="dd-screen"></div></div>`;
+    sc=host.querySelector('.dd-screen'); draw(); }
+  return {build,goto};
+})();
+
+/* ---- Pricing Tool (desktop) ---- */
+MOCKUPS.pricing = (function(){
+  let host, term=60, rate=13.99;
+  function pmt(){ const P=267280.92,r=rate/100/12,n=term; return (P*r)/(1-Math.pow(1+r,-n)); }
+  function draw(){
+    const m = pmt().toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+    host.querySelector('.pc-screen').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;height:100%;">
+        <div style="padding:34px 34px;border-right:1px solid #E3E6E3;">
+          <div style="font:700 11px var(--amur-font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--amur-green-300);margin-bottom:6px;">STRUCTURE</div>
+          <div style="font-family:var(--amur-font-display);font-size:28px;color:var(--amur-teal-300);margin-bottom:28px;">Redwater · T880</div>
+          <div style="margin-bottom:26px;"><div style="font:600 12px var(--amur-font-body);color:var(--amur-neutral-500);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Term · ${term} months</div>
+            <div style="height:6px;background:#E3E6E3;border-radius:9999px;position:relative;"><div style="position:absolute;left:0;top:0;height:6px;width:${(term-24)/48*100}%;background:var(--amur-blue-300);border-radius:9999px;"></div><div style="position:absolute;left:${(term-24)/48*100}%;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--amur-blue-300);box-shadow:0 2px 8px rgba(0,0,0,.2);"></div></div></div>
+          <div><div style="font:600 12px var(--amur-font-body);color:var(--amur-neutral-500);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;">Rate · ${rate.toFixed(2)}%</div>
+            <div style="height:6px;background:#E3E6E3;border-radius:9999px;position:relative;"><div style="position:absolute;left:0;top:0;height:6px;width:${(rate-8)/12*100}%;background:var(--amur-blue-300);border-radius:9999px;"></div><div style="position:absolute;left:${(rate-8)/12*100}%;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--amur-blue-300);box-shadow:0 2px 8px rgba(0,0,0,.2);"></div></div></div>
+        </div>
+        <div style="padding:34px;display:flex;flex-direction:column;justify-content:center;background:var(--amur-bg);">
+          <div style="font:700 11px var(--amur-font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--amur-neutral-500);margin-bottom:8px;">MONTHLY PAYMENT</div>
+          <div style="font-family:var(--amur-font-display);font-size:64px;line-height:1;color:var(--amur-teal-300);">${m}</div>
+          <div style="margin-top:6px;font-size:14px;color:var(--amur-neutral-500);">${term} payments · financed $267,281</div>
+          <button style="margin-top:28px;align-self:flex-start;border:none;border-radius:9999px;background:var(--amur-blue-300);color:#fff;font:700 13px var(--amur-font-body);text-transform:uppercase;letter-spacing:.08em;padding:14px 30px;cursor:pointer;">Send quote</button>
+        </div>
+      </div>`;
+  }
+  function goto(s){ if(s==='term'){ term = term===60?36:60; } if(s==='rate'){ rate = rate>10?9.49:13.99; } draw(); }
+  function build(h){ term=60;rate=13.99; h.innerHTML=`<div class="pc-desktop"><div class="pc-bar"><i></i><i></i><i></i></div><div class="pc-screen"></div></div>`; host=h; draw(); }
+  return {build,goto};
+})();
+
+/* ---- Customer Center (phone) — starter, ready to extend ---- */
+MOCKUPS.customer = (function(){
+  let sc, step='home';
+  const S={
+    home:()=>`<div class="dd-appbar"><span></span><span>My Financing</span><span class="dd-dots">⋯</span></div>
+      <div class="dd-body"><div class="dd-eyebrow">REDWATER</div><h4 class="dd-h">Welcome back, Steve</h4>
+      <div class="dd-summary" style="margin-bottom:12px;"><div class="dd-srow"><span>Next payment</span><span class="dd-amount" style="font-size:19px;">$4,905</span></div><div class="dd-srow dd-muted"><span>Due Aug 1</span><span>Auto-pay on</span></div></div>
+      <div class="dd-doc"><span class="dd-check">✓</span> 2026 Kenworth T880</div>
+      <div class="dd-doc dd-doc-wait"><span class="dd-ring"></span> 3 documents on file</div></div>
+      <button class="dd-cta" data-n="upload">Upload a document</button>`,
+    upload:()=>`<div class="dd-appbar"><span class="dd-back" data-n="home">‹</span><span>Upload</span><span></span></div>
+      <div class="dd-body dd-center"><div class="dd-bigcheck" style="background:var(--amur-teal-300);">↑</div><h4 class="dd-h">Secure upload</h4>
+      <div class="dd-note" style="font-style:normal;">Encrypted end to end. We'll confirm the moment it lands.</div></div>
+      <button class="dd-cta" data-n="home">Choose file</button>`,
+  };
+  function draw(){ sc.innerHTML=S[step]();sc.classList.remove('dd-in');void sc.offsetWidth;sc.classList.add('dd-in');
+    sc.querySelectorAll('[data-n]').forEach(e=>e.addEventListener('click',ev=>{ev.stopPropagation();goto(e.dataset.n);})); }
+  function goto(s){ if(S[s]){step=s;draw();} }
+  function build(host){ step='home';host.innerHTML=`<div class="dd-phone"><div class="dd-notch"></div><div class="dd-screen"></div></div>`;sc=host.querySelector('.dd-screen');draw(); }
+  return {build,goto};
+})();
+
+/* ---- Deal Coach (desktop) — starter, ready to extend ---- */
+MOCKUPS.coach = (function(){
+  let host, step='action';
+  function panel(){
+    const flag = step==='flag';
+    return `<div style="padding:34px;height:100%;box-sizing:border-box;background:var(--amur-bg);">
+      <div style="font:700 11px var(--amur-font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--amur-green-500);margin-bottom:6px;">DEAL COACH</div>
+      <div style="font-family:var(--amur-font-display);font-size:26px;color:var(--amur-teal-300);margin-bottom:22px;">Today's priorities</div>
+      <div style="background:#fff;border:1px solid #E3E6E3;border-left:4px solid var(--amur-green-500);border-radius:12px;padding:20px 22px;margin-bottom:14px;${!flag?'box-shadow:0 8px 30px rgba(145,200,85,.18);':''}">
+        <div style="font:700 11px var(--amur-font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--amur-green-500);margin-bottom:6px;">NEXT BEST ACTION</div>
+        <div style="font-family:var(--amur-font-display);font-size:20px;color:var(--amur-teal-300);">Call Redwater — missing bank statement</div>
+        <div style="font-size:13px;color:var(--amur-neutral-500);margin-top:6px;">Funding blocked on one document. 82% close probability once cleared.</div>
+      </div>
+      <div style="background:#fff;border:1px solid #E3E6E3;${flag?'border-left:4px solid var(--amur-blue-300);box-shadow:0 8px 30px rgba(80,170,210,.18);':''}border-radius:12px;padding:20px 22px;">
+        <div style="font:700 11px var(--amur-font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--amur-blue-300);margin-bottom:6px;">EARLY SIGNAL</div>
+        <div style="font-family:var(--amur-font-display);font-size:20px;color:var(--amur-teal-300);">Meridian deal quiet for 5 days</div>
+        <div style="font-size:13px;color:var(--amur-neutral-500);margin-top:6px;">A nudge now keeps it from going cold.</div>
+      </div></div>`;
+  }
+  function draw(){ host.querySelector('.pc-screen').innerHTML=panel(); }
+  function goto(s){ step=s; draw(); }
+  function build(h){ step='action';h.innerHTML=`<div class="pc-desktop"><div class="pc-bar"><i></i><i></i><i></i></div><div class="pc-screen"></div></div>`;host=h;draw(); }
+  return {build,goto};
+})();
+
+/* ============================================================
+   L2 EXHIBIT SCENE
+   ============================================================ */
+let currentProduct=null, activeHotspot=null;
+function openProduct(id){
+  const p = PRODUCTS.find(x=>x.id===id); if(!p) return;
+  currentProduct = p; activeHotspot=null;
+  const scene = document.getElementById('product');
+  scene.style.setProperty('--scene-accent', p.accent);
+  document.getElementById('prodEyebrow').textContent = p.eyebrow;
+  document.getElementById('prodTitle').innerHTML = p.headline;
+  document.getElementById('prodLede').textContent = p.lede;
+
+  // ambient bloom tinted to product accent, glow on the right behind the mockup
+  document.getElementById('sceneBloom').style.background =
+    `radial-gradient(ellipse 65% 80% at 78% 52%, ${hexA(p.accent,.85)} 0%, transparent 45%),`+
+    `radial-gradient(ellipse 90% 90% at 92% 58%, ${hexA(p.accent,.4)} 0%, transparent 55%),`+
+    `radial-gradient(ellipse 70% 70% at 30% 60%, var(--amur-teal-300) 0%, transparent 60%),`+
+    `var(--amur-teal-bloom-base)`;
+
+  // build mockup
+  const host = document.getElementById('mockHost');
+  host.innerHTML='';
+  const mock = MOCKUPS[p.mockup];
+  if(mock){ mock.build(host); }
+
+  // place hotspots relative to the mockup device
+  const stage = document.getElementById('prodStage');
+  stage.querySelectorAll('.hotspot').forEach(h=>h.remove());
+  const device = host.querySelector('.dd-phone, .pc-desktop');
+  p.hotspots.forEach((hs,i)=>{
+    const pin = document.createElement('div');
+    pin.className='hotspot';
+    pin.style.left = hs.x; pin.style.top = hs.y;
+    pin.innerHTML = `<div class="hs-pulse"></div><div class="hs-ring"></div>`;
+    // position pins over the device: append into mockHost so % is relative to device box
+    host.appendChild(pin);
+    pin.addEventListener('click', e=>{ e.stopPropagation(); tapHotspot(i, pin); });
+  });
+  // make host position:relative sized to device for % pins
+  host.style.position='relative';
+
+  // reset caption to idle hint
+  const cap = document.getElementById('prodCaption');
+  cap.className='hint';
+  document.getElementById('capEyebrow').textContent = p.eyebrow;
+  document.getElementById('capLine').textContent = 'Tap a point to explore';
+  document.getElementById('capMore').style.display='none';
+
+  go('product');
+}
+
+function tapHotspot(i, pin){
+  const p = currentProduct; if(!p) return;
+  const hs = p.hotspots[i];
+  document.querySelectorAll('.hotspot').forEach(h=>h.classList.remove('active'));
+  pin.classList.add('active');
+  activeHotspot = i;
+  // drive the mockup if this pin drives
+  if(hs.drive && MOCKUPS[p.mockup]) MOCKUPS[p.mockup].goto(hs.drive);
+  // surface caption
+  const cap = document.getElementById('prodCaption');
+  cap.className='';                 // clear hint
+  void cap.offsetWidth;
+  document.getElementById('capEyebrow').textContent = hs.eyebrow||p.eyebrow;
+  document.getElementById('capLine').textContent = hs.line||'';
+  const more = document.getElementById('capMore');
+  if(hs.detail){ more.style.display='inline-flex'; more.onclick=()=>openPopup(hs.detail,p.accent); }
+  else more.style.display='none';
+  requestAnimationFrame(()=>cap.classList.add('show'));
+  resetIdle();
+}
+
+/* small helper: hex + alpha */
+function hexA(hex,a){ const h=hex.replace('#',''); const r=parseInt(h.substr(0,2),16),g=parseInt(h.substr(2,2),16),b=parseInt(h.substr(4,2),16); return `rgba(${r},${g},${b},${a})`; }
+
+
+/* ============================================================
+   L3 — POPUP
+   ============================================================ */
+const overlay = document.getElementById('overlay');
+function openPopup(detail, accent){
+  document.getElementById('puEyebrow').textContent = detail.eyebrow||'DETAIL';
+  document.getElementById('puTitle').textContent = detail.title;
+  document.getElementById('puBody').innerHTML = detail.body;
+  overlay.classList.add('active');
+  resetIdle();
+}
+function closePopup(){ overlay.classList.remove('active'); }
+document.getElementById('puClose').addEventListener('click', closePopup);
+overlay.addEventListener('pointerdown', e=>{ if(e.target===overlay) closePopup(); });
+
+/* ============================================================
+   CINEMATIC TIMELINE — era atmosphere + money-line + beats + prowling leopard
+   ============================================================ */
+const tlWrap   = document.getElementById('tlTrackWrap');
+const tlWorld  = document.getElementById('tlWorld');
+const tlSky    = document.getElementById('tlSky');
+const tlGhost  = document.getElementById('tlEraGhost');
+const tlLeo    = document.getElementById('tlLeopard');
+const tlMoney  = document.getElementById('tlMoney');
+const tlFilters= document.getElementById('tlFilters');
+const tlHint   = document.getElementById('tlScrollHint');
+
+const COL_SPACING = 420;   // px between beats along the world
+const WORLD_PAD    = 300;  // left/right padding
+let worldWidth = 0;
+// filterable threads = everything except noFilter ones (the future beat isn't a pill)
+const FILTER_THREADS = Object.keys(TL_THREADS).filter(k=>!TL_THREADS[k].noFilter);
+let activeThreads = new Set(Object.keys(TL_THREADS));  // future included so the closing beat always shows
+let beatEls = [];
+
+/* era atmosphere backgrounds, keyed by era id */
+const ERA_SKY = {
+  axis:  `radial-gradient(ellipse 60% 90% at 30% 100%, rgba(30,70,70,.85) 0%, transparent 55%),`+
+         `linear-gradient(180deg,#061818 0%,#08201f 60%,#0a2422 100%)`,
+  amur:  `radial-gradient(ellipse 60% 90% at 50% 100%, rgba(39,122,117,.7) 0%, transparent 55%),`+
+         `linear-gradient(180deg,#061818 0%,#082421 55%,#0b2c26 100%)`,
+  scale: `radial-gradient(ellipse 70% 100% at 55% 100%, rgba(83,142,55,.6) 0%, transparent 55%),`+
+         `radial-gradient(ellipse 50% 80% at 15% 100%, rgba(39,122,117,.4) 0%, transparent 55%),`+
+         `linear-gradient(180deg,#061818 0%,#0a2a1e 60%,#0c3420 100%)`,
+};
+
+function buildFilters(){
+  tlFilters.querySelectorAll('.fpill,.fall,.ffuture').forEach(n=>n.remove());
+  // All on/off toggle (leads the row)
+  const all=document.createElement('button');
+  all.className='fall on';
+  all.innerHTML=`<span class="fdot-all"></span><span class="fall-label">All</span>`;
+  all.addEventListener('click',()=>{
+    const everythingOn = FILTER_THREADS.every(k=>activeThreads.has(k));
+    if(everythingOn){
+      // turn all OFF (future stays on so the closing beat remains)
+      activeThreads.clear(); activeThreads.add('future');
+      tlFilters.querySelectorAll('.fpill').forEach(p=>p.classList.remove('on'));
+      all.classList.remove('on');
+    } else {
+      // turn all ON
+      FILTER_THREADS.forEach(k=>activeThreads.add(k)); activeThreads.add('future');
+      tlFilters.querySelectorAll('.fpill').forEach(p=>p.classList.add('on'));
+      all.classList.add('on');
+    }
+    applyFilter();
+  });
+  tlFilters.appendChild(all);
+
+  Object.entries(TL_THREADS).forEach(([key,t])=>{
+    if(t.noFilter) return;   // future isn't a filter pill
+    const b=document.createElement('button');
+    b.className='fpill on'; b.style.setProperty('--cat',t.color); b.dataset.key=key;
+    b.innerHTML=`<span class="fdot"></span>${t.label}`;
+    b.addEventListener('click',()=>{
+      const isolated = activeThreads.has(key) && FILTER_THREADS.every(k=>k===key||!activeThreads.has(k));
+      if(isolated){
+        // already the only one showing → clicking again returns to All
+        FILTER_THREADS.forEach(k=>activeThreads.add(k));
+      } else {
+        // isolate: show ONLY this category
+        activeThreads.clear();
+        activeThreads.add(key);
+      }
+      activeThreads.add('future');   // closing beat always stays
+      // reflect state across all pills
+      tlFilters.querySelectorAll('.fpill').forEach(p=>{
+        p.classList.toggle('on', activeThreads.has(p.dataset.key));
+      });
+      syncAllButton();
+      applyFilter();
+    });
+    tlFilters.appendChild(b);
+  });
+
+  // trailing action pill — not a filter, jumps straight into the future experience
+  const future=document.createElement('button');
+  future.className='ffuture';
+  future.innerHTML=`<span>Enter the Future →</span>`;
+  future.addEventListener('click', e=>{ e.stopPropagation(); location.href='amur-future.html'; });
+  tlFilters.appendChild(future);
+}
+function syncAllButton(){
+  const all=tlFilters.querySelector('.fall'); if(!all) return;
+  all.classList.toggle('on', FILTER_THREADS.every(k=>activeThreads.has(k)));
+}
+
+/* geometry constants for the money-line coordinate system */
+const CURVE_H = 360;      // svg height for money area
+const CURVE_FLOOR = 250;  // y for lowest (non-sec baseline) within svg
+const CURVE_CEIL = 60;    // y for highest (max securitization)
+const BEAT_BOTTOM = 480;  // px from screen bottom where beats/curve anchor
+const MONEY_BOTTOM = 360;  // #tlMoney bottom
+// both shifted up 60px together (from 420/300) so the whole timeline sits
+// higher, clear of the filters pill + bottom nav — since lift = (MONEY_BOTTOM
+// + CURVE_H - y) - BEAT_BOTTOM, moving both by the same delta leaves every
+// beat's computed lift, and therefore the curve shape, unchanged.
+// curve y=CURVE_FLOOR sits at screen-bottom = MONEY_BOTTOM + (CURVE_H - CURVE_FLOOR)... we map via offset below
+
+let visibleEvents = [];   // events currently shown (after filter)
+let curveSamples = [];    // {x, y} in svg coords, for curveY()
+
+function buildTimeline(){
+  tlWorld.querySelectorAll('.beat,.eraMark').forEach(n=>n.remove());
+  beatEls=[];
+  layoutBeats();  // positions + curve, respects current filter
+  resetCounters();
+  setWorldX(0);
+}
+
+/* Portal particle vortex — small glowing motes spiral inward toward the
+   leopard at the orb's center, respawning at the rim as they collapse in.
+   Self-stops once its canvas is rebuilt away (layoutBeats rebuilds beats on
+   every filter change), so filter toggling never leaks orphaned rAF loops. */
+function initPortalParticles(canvas){
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height, cx = W/2, cy = H/2;
+  function spawn(){
+    const maxRadius = 34+Math.random()*36;
+    return { angle: Math.random()*Math.PI*2, spin: 0.006+Math.random()*0.012,
+      radius: maxRadius, maxRadius, size: 1+Math.random()*1.8, alpha: 0.35+Math.random()*0.55 };
+  }
+  const particles = Array.from({length:42}, spawn);
+  function tick(){
+    if(!canvas.isConnected) return;
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      p.angle += p.spin;
+      p.radius -= 0.22;
+      if(p.radius < 5) Object.assign(p, spawn());
+      const x = cx + Math.cos(p.angle)*p.radius;
+      const y = cy + Math.sin(p.angle)*p.radius*0.6;
+      const fade = Math.min(1, p.radius/p.maxRadius);
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(180,230,140,${(p.alpha*fade).toFixed(3)})`;
+      ctx.shadowColor = 'rgba(145,200,85,.85)';
+      ctx.shadowBlur = 7;
+      ctx.arc(x,y,p.size,0,Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+/* (re)compute visible events, their x positions, the curve, and render beats.
+   Called on build and on every filter change (squeeze/expand). */
+function layoutBeats(){
+  // build every beat element ONCE (persistent), keyed to its event.
+  tlWorld.querySelectorAll('.beat,.eraMark').forEach(n=>n.remove());
+  beatEls=[];
+  TL_EVENTS.forEach((ev,idx)=>{
+    const t = TL_THREADS[ev.thread];
+    const beat=document.createElement('div');
+    beat.className='beat '+(ev.hero?'hero ':'')+(ev.future?'future ':'');
+    beat.dataset.thread=ev.thread;
+    beat.dataset.idx=idx;
+    beat.style.setProperty('--cat',t.color);
+    let inner;
+    if(ev.future){
+      inner = `<div class="bstem"></div><div class="bdot bdot-future"></div><div class="bcard">`
+        + `<div class="bcat future-eyebrow">${ev.eyebrow}</div>`
+        + `<div class="btitle future-title">${ev.title}</div>`
+        + `<div class="future-sub">${ev.text}</div></div>`
+        + `<div class="portal-stem"></div>`
+        + `<div class="portal" id="futurePortal">`
+        + `<div class="portal-orb"><div class="portal-glow"></div><canvas class="portal-canvas" id="portalCanvas" width="150" height="150"></canvas>`
+        + `<img class="portal-leopard" src="assets/logos/logo-leopard.svg" alt=""></div>`
+        + `<div class="portal-label">Enter the Future</div>`
+        + `</div>`;
+    } else {
+      inner = `<div class="bstem"></div><div class="bdot"></div><div class="bcard">`
+        + `<div class="byear">${ev.year}</div>`
+        + `<div class="bcat">${t.label}</div>`
+        + (ev.stat
+            ? `<div class="bbig bstat">${ev.stat.num}</div><div class="bstat-label">${ev.stat.label}</div>`
+            : ((ev.hero && ev.money) ? `<div class="bbig" data-count="${ev.money}" data-counted="0">${ev.money>=1000?'$0<small>B</small>':'$0<small>M</small>'}</div>` : ''))
+        + (ev.stat ? '' : `<div class="btitle">${ev.title}</div>`)
+        + `<div class="btext">${ev.text}</div></div>`;
+    }
+    beat.innerHTML=inner;
+    tlWorld.appendChild(beat);
+    beatEls.push({el:beat, ev, thread:ev.thread});
+    if(ev.future){
+      beat.querySelector('#futurePortal')?.addEventListener('click', e=>{ e.stopPropagation(); location.href='amur-future.html'; });
+      const pc = beat.querySelector('#portalCanvas');
+      if(pc) initPortalParticles(pc);
+    }
+  });
+  relayout(false); // initial position, no animation
+}
+
+/* recompute visible positions + curve; animate beats to new spots.
+   animate=false for first paint, true for filter transitions. */
+function relayout(animate){
+  visibleEvents = TL_EVENTS.filter(ev=>activeThreads.has(ev.thread));
+  const n = visibleEvents.length;
+  worldWidth = WORLD_PAD*2 + Math.max(0,(n-1))*COL_SPACING;
+  tlWorld.style.width = worldWidth+'px';
+  visibleEvents.forEach((ev,i)=>{ ev._x = WORLD_PAD + i*COL_SPACING; });
+
+  drawMoneyLine();
+
+  // era marks (rebuild each time — they're cheap and few)
+  tlWorld.querySelectorAll('.eraMark').forEach(n=>n.remove());
+  let lastEra=null;
+  visibleEvents.forEach(ev=>{
+    if(ev.era!==lastEra){
+      // skip the marker into "future" — the closing beat's own card already
+      // reads "What's Next"; the divider label would just overlap its eyebrow.
+      if(ev.era!=='future'){
+        const era=TL_ERAS.find(e=>e.id===ev.era);
+        const mark=document.createElement('div'); mark.className='eraMark';
+        mark.style.left=(ev._x-COL_SPACING/2)+'px';
+        mark.style.transition = animate ? 'opacity .5s var(--ease)' : 'none';
+        mark.innerHTML=`<div class="elabel">${era.label} · ${era.range}</div>`;
+        tlWorld.appendChild(mark);
+      }
+      lastEra=ev.era;
+    }
+  });
+
+  // position each beat; visible ones animate to slot, hidden ones collapse+fade
+  let visIndex=0;
+  beatEls.forEach(b=>{
+    const on = activeThreads.has(b.thread);
+    b.el.style.transition = animate
+      ? 'left .55s var(--ease), transform .5s var(--ease)'
+      : 'none';
+    if(on){
+      const ev=b.ev, i=visIndex++;
+      const up = (ev.stat||ev.future) ? true : (i%2===0);  // tall stat/future beats always go up
+      const x = ev._x;
+      const stem = ev.hero ? (up?90:70) : (up?85:65);
+      const lift = curveLiftPx(x);
+      b.el.classList.remove('beat-off');
+      b.el.classList.toggle('up', up);
+      b.el.classList.toggle('down', !up);
+      b.el.style.left = x+'px';
+      b.el.style.setProperty('--stem', stem+'px');
+      b.el.style.setProperty('--lift', lift+'px');
+      b.el.style.pointerEvents='auto';
+      b.el.style.transform='translateX(0) scale(1)';
+    } else {
+      // filtered out → collapse + fade (keeps reveal state so it won't re-animate later)
+      b.el.classList.add('beat-off');
+      b.el.style.pointerEvents='none';
+      b.el.style.transform='scale(.9)';
+    }
+  });
+}
+
+/* full-width money-line. Every visible event contributes a point;
+   securitizations lift the curve by their $ value, others sit near the floor
+   with a gentle roll so the line feels alive across the whole span. */
+function drawMoneyLine(){
+  const n = visibleEvents.length;
+  if(!n){ tlMoney.innerHTML=''; curveSamples=[]; return; }
+  const allSec = TL_EVENTS.filter(e=>e.thread==='sec'&&e.money).map(e=>e.money);
+  const maxV = allSec.length?Math.max(...allSec):1;
+  const pts = visibleEvents.map((ev,i)=>{
+    let y;
+    if(ev.future){
+      y = CURVE_CEIL + 90;             // elevated, but not slammed against the header
+    } else if(ev.thread==='sec' && ev.money){
+      y = CURVE_FLOOR - (ev.money/maxV)*(CURVE_FLOOR-CURVE_CEIL);
+    } else {
+      // gentle rolling baseline: small sine so non-sec stretches aren't flat
+      y = CURVE_FLOOR - 18 - Math.sin(i*0.7)*10;
+    }
+    return {x:ev._x, y, future:!!ev.future};
+  });
+  tlMoney.setAttribute('width', worldWidth);
+  tlMoney.setAttribute('viewBox',`0 0 ${worldWidth} ${CURVE_H}`);
+  tlMoney.style.width=worldWidth+'px';
+  // split the path: solid through real history, dashed for the final leg into the future
+  const hasFuture = pts.length && pts[pts.length-1].future;
+  const solidPts = hasFuture ? pts.slice(0,-1) : pts;
+  let d=`M0,${solidPts[0].y} L${solidPts[0].x},${solidPts[0].y} `;
+  for(let i=0;i<solidPts.length-1;i++){
+    const a=solidPts[i], b=solidPts[i+1], mx=(a.x+b.x)/2;
+    d+=`C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y} `;
+  }
+  let dashD='';
+  if(hasFuture){
+    const a=pts[pts.length-2], b=pts[pts.length-1], mx=(a.x+b.x)/2;
+    dashD=`M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`;
+  } else {
+    d+=`L${worldWidth},${solidPts[solidPts.length-1].y}`;
+  }
+  const lastSolid = solidPts[solidPts.length-1];
+  const fill=`${d} ${hasFuture?'L'+worldWidth+','+lastSolid.y:''} L${worldWidth},${CURVE_H} L0,${CURVE_H} Z`;
+  // dots only where the thread is a securitization (money milestones) —
+  // other beats get their dot from the beat element itself, still on the curve
+  tlMoney.innerHTML=`
+    <defs><linearGradient id="mgrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#91C855" stop-opacity="0"/>
+      <stop offset="1" stop-color="#91C855" stop-opacity=".18"/>
+    </linearGradient></defs>
+    <path d="${fill}" fill="url(#mgrad)"/>
+    <path d="${d}" fill="none" stroke="#91C855" stroke-width="3" stroke-opacity=".8"/>
+    ${dashD?`<path d="${dashD}" fill="none" stroke="#91C855" stroke-width="3" stroke-opacity=".7" stroke-dasharray="2 12" stroke-linecap="round"/>`:''}`;
+  // store samples for curveY interpolation
+  curveSamples = pts;
+}
+
+/* interpolate curve y (svg coords) at world-x */
+function curveYsvg(x){
+  if(!curveSamples.length) return CURVE_FLOOR;
+  if(x<=curveSamples[0].x) return curveSamples[0].y;
+  if(x>=curveSamples[curveSamples.length-1].x) return curveSamples[curveSamples.length-1].y;
+  for(let i=0;i<curveSamples.length-1;i++){
+    const a=curveSamples[i], b=curveSamples[i+1];
+    if(x>=a.x && x<=b.x){ const t=(x-a.x)/(b.x-a.x); return a.y+(b.y-a.y)*t; }
+  }
+  return CURVE_FLOOR;
+}
+/* convert curve svg-y at x → px lift above the beat anchor (BEAT_BOTTOM).
+   #tlMoney bottom = MONEY_BOTTOM; svg bottom (y=CURVE_H) aligns there.
+   So curve point screen-bottom = MONEY_BOTTOM + (CURVE_H - y_svg).
+   Beat anchor screen-bottom = BEAT_BOTTOM. lift = curvebottom - BEAT_BOTTOM. */
+function curveLiftPx(x){
+  const y = curveYsvg(x);
+  const curveScreenBottom = MONEY_BOTTOM + (CURVE_H - y);
+  return curveScreenBottom - BEAT_BOTTOM;
+}
+
+/* filter squeezes/expands smoothly by animating beats to new positions */
+function applyFilter(){
+  relayout(true);
+  // keep the money-line + curve heights in sync after the width changes
+  setWorldX(Math.min(clampX(worldX), 0));
+  if(tlHint && !FILTER_THREADS.some(k=>activeThreads.has(k))){
+    tlHint.innerHTML='Tap a category to show its milestones';
+    tlHint.style.opacity='1';
+  }
+}
+
+/* ---- count-up on hero money numbers (fires as a beat scrolls into view) ---- */
+function fmtMoney(v){
+  // v is a $M figure; render $NNN<small>M</small> or, for >=1000, $N.N<small>B</small>
+  if(v>=1000){
+    const b=v/1000;
+    const str = b>=10 ? Math.round(b).toString() : b.toFixed(1).replace(/\.0$/,'');
+    return `$${str}<small>B</small>`;
+  }
+  return `$${Math.round(v)}<small>M</small>`;
+}
+function runCount(el){
+  const target=parseFloat(el.dataset.count); if(isNaN(target)) return;
+  el.dataset.counted='1';
+  const dur=1100, t0=performance.now();
+  const ease=t=>1-Math.pow(1-t,3); // easeOutCubic — fast then settle
+  const tick=(now)=>{
+    const p=Math.min(1,(now-t0)/dur);
+    el.innerHTML=fmtMoney(target*ease(p));
+    if(p<1) requestAnimationFrame(tick);
+    else el.innerHTML=fmtMoney(target); // snap exact
+  };
+  requestAnimationFrame(tick);
+}
+function resetCounters(){
+  tlWorld.querySelectorAll('.bbig[data-counted]').forEach(el=>{
+    el.dataset.counted='0';
+    el.innerHTML = parseFloat(el.dataset.count)>=1000 ? '$0<small>B</small>' : '$0<small>M</small>';
+  });
+}
+/* trigger any hero number whose center sits inside the comfortable middle band */
+function checkCounters(){
+  const vw=tlWrap.clientWidth;
+  const lo=vw*0.15, hi=vw*0.85;   // arm once the number is well on-screen
+  tlWorld.querySelectorAll('.bbig[data-counted="0"]').forEach(el=>{
+    const beat=el.closest('.beat'); if(!beat||beat.classList.contains('beat-off')) return;
+    const beatX=parseFloat(beat.style.left)||0;
+    const screenX=beatX+worldX;    // world-x shifted by current pan
+    if(screenX>=lo && screenX<=hi) runCount(el);
+  });
+}
+
+/* staggered reveal: fade each beat in the first time it enters the viewport
+   while dragging. Once revealed it stays revealed (no re-flicker). */
+function checkReveals(){
+  const vw=tlWrap.clientWidth;
+  const margin=120;   // start the fade just before the beat is fully on-screen
+  beatEls.forEach(b=>{
+    if(b.el.classList.contains('revealed') || b.el.classList.contains('beat-off')) return;
+    const beatX=parseFloat(b.el.style.left)||b.ev._x||0;
+    const screenX=beatX+worldX;
+    if(screenX>=-margin && screenX<=vw+margin) b.el.classList.add('revealed');
+  });
+}
+
+/* ---- world transform + era/leopard sync ---- */
+let worldX = 0;
+function clampX(x){
+  const min = Math.min(0, tlWrap.clientWidth - worldWidth);
+  return Math.max(min, Math.min(0, x));
+}
+function setWorldX(x){
+  worldX = clampX(x);
+  tlWorld.style.transform=`translateX(${worldX}px)`;
+  // leopard sits ~1/3 from left; ride the curve at the world-x beneath it
+  const leoBaseX = tlWrap.clientWidth*0.30;
+  tlLeo.style.left = leoBaseX+'px';
+  const worldXUnderLeo = leoBaseX - worldX;   // world coordinate beneath the leopard
+  const lift = curveLiftPx(worldXUnderLeo);    // px above BEAT_BOTTOM the curve sits
+  // float the leopard so its paws sit ~20% of its own height above the curve.
+  // rendered height = width * (viewBox h/w) = 100 * 47/89 ≈ 52.8px → 20% ≈ 10.6px
+  const leoH = tlLeo.offsetHeight || (tlLeo.clientWidth * 47/89) || 52.8;
+  tlLeo.style.bottom = (BEAT_BOTTOM + lift + leoH*0.20) + 'px'; // hover 20% of leopard height above line
+  updateEra();
+  checkReveals();
+  checkCounters();
+  if(typeof updateArrows==='function') updateArrows();
+}
+function currentWorldCenter(){ return (-worldX) + tlWrap.clientWidth/2; }
+function updateEra(){
+  // which era is under the viewport center?
+  const center = currentWorldCenter();
+  let idx = Math.round((center - WORLD_PAD)/COL_SPACING);
+  idx = Math.max(0, Math.min(TL_EVENTS.length-1, idx));
+  const ev = TL_EVENTS[idx];
+  if(!ev) return;
+  const era = TL_ERAS.find(e=>e.id===ev.era);
+  if(tlSky.dataset.era!==ev.era){
+    tlSky.dataset.era=ev.era;
+    tlSky.style.background=ERA_SKY[ev.era];
+    tlGhost.dataset.era=ev.era;
+    tlGhost.innerHTML=`${era.label.replace(' ','<br>')}<small>${era.range}</small>`;
+    const crumb = document.getElementById('tlhEra');
+    if(crumb) crumb.textContent = era.label;
+  }
+}
+function layoutTimeline(){
+  requestAnimationFrame(()=>{ buildTimeline(); updateEra(); });
+}
+
+/* ---- inertia drag (multi-touch-safe) ---- */
+let tlVel=0, tlRAF=null, dragging=false, lastPX=0, lastT=0, activePointer=null, moved=0;
+tlWrap.addEventListener('pointerdown', e=>{
+  if(activePointer!==null) return;
+  activePointer=e.pointerId; dragging=true; moved=0; tlVel=0;
+  lastPX=e.clientX; lastT=performance.now();
+  tlWrap.classList.add('grabbing');
+  if(tlRAF) cancelAnimationFrame(tlRAF);
+  tlWrap.setPointerCapture(e.pointerId);
+  if(tlHint) tlHint.style.opacity='0';
+  tlLeo.classList.add('walking');   // start prowl
+});
+tlWrap.addEventListener('pointermove', e=>{
+  if(!dragging||e.pointerId!==activePointer) return;
+  const dx=e.clientX-lastPX; moved+=Math.abs(dx);
+  setWorldX(worldX+dx);
+  // face travel direction (dragging left = moving forward through time = face right)
+  if(dx<-0.5) tlLeo.style.setProperty('--leoflip','scaleX(1)');
+  else if(dx>0.5) tlLeo.style.setProperty('--leoflip','scaleX(-1)');
+  const now=performance.now(), dt=now-lastT||16;
+  tlVel=dx/dt*16; lastPX=e.clientX; lastT=now;
+});
+function endDrag(e){
+  if(e.pointerId!==activePointer) return;
+  dragging=false; activePointer=null; tlWrap.classList.remove('grabbing');
+  const glide=()=>{
+    tlVel*=0.94;
+    if(Math.abs(tlVel)<0.4){ tlRAF=null; tlLeo.classList.remove('walking'); return; } // idle when still
+    setWorldX(worldX+tlVel); tlRAF=requestAnimationFrame(glide);
+  };
+  if(Math.abs(tlVel)>1) tlRAF=requestAnimationFrame(glide);
+  else tlLeo.classList.remove('walking');  // stopped immediately → idle
+  clearTimeout(window._leoIdle);
+  window._leoIdle=setTimeout(()=>{ if(!dragging) tlLeo.classList.remove('walking'); }, 2000);
+}
+tlWrap.addEventListener('pointerup', endDrag);
+tlWrap.addEventListener('pointercancel', endDrag);
+
+/* ---- arrow buttons: animated scroll by ~80% viewport (drag fallback) ---- */
+const arrowL=document.getElementById('tlArrowL'), arrowR=document.getElementById('tlArrowR');
+let arrowRAF=null;
+function scrollByPage(dir){
+  if(arrowRAF) cancelAnimationFrame(arrowRAF);
+  const step = tlWrap.clientWidth*0.8*dir;      // dir -1 = right(forward), +1 = left(back)
+  const target = clampX(worldX + step);
+  // face direction: moving forward (target < worldX) → face right
+  tlLeo.style.setProperty('--leoflip', target<worldX?'scaleX(1)':'scaleX(-1)');
+  tlLeo.classList.add('walking');
+  const start=worldX, dist=target-start, t0=performance.now(), dur=650;
+  const ease=t=>1-Math.pow(1-t,3);
+  const anim=(now)=>{
+    const p=Math.min(1,(now-t0)/dur);
+    setWorldX(start+dist*ease(p));
+    if(p<1){ arrowRAF=requestAnimationFrame(anim); }
+    else { arrowRAF=null; tlLeo.classList.remove('walking'); updateArrows(); }
+  };
+  arrowRAF=requestAnimationFrame(anim);
+  if(tlHint) tlHint.style.opacity='0';
+}
+function updateArrows(){
+  const min=Math.min(0, tlWrap.clientWidth-worldWidth);
+  arrowL.classList.toggle('disabled', worldX>=0);         // can't go further back
+  arrowR.classList.toggle('disabled', worldX<=min+1);     // can't go further forward
+}
+arrowL.addEventListener('click', ()=>scrollByPage(1));    // reveal earlier (move world right)
+arrowR.addEventListener('click', ()=>scrollByPage(-1));   // reveal later (move world left)
+
+
+/* ============================================================
+   SOUND — soft tap tone via Web Audio. Muted by default.
+   ============================================================ */
+let soundOn = false, actx = null;
+function toggleSound(){
+  soundOn = !soundOn;
+  navbar.classList.toggle('sound-on', soundOn);
+  document.getElementById('muteLabel').textContent = soundOn ? 'Sound' : 'Muted';
+  if(soundOn && !actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(soundOn) playTap(); // confirm audibly
+}
+function playTap(){
+  if(!soundOn || !actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type='sine'; o.frequency.value=520;
+  o.connect(g); g.connect(actx.destination);
+  const t = actx.currentTime;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(0.14,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+  o.frequency.exponentialRampToValueAtTime(760,t+0.06);
+  o.start(t); o.stop(t+0.18);
+}
+
+/* ============================================================
+   TOUCH RIPPLE — radiates from the touch point (visible around finger)
+   Fires on any tap of an interactive element.
+   ============================================================ */
+const rippleLayer = document.getElementById('rippleLayer');
+const stageEl = document.getElementById('stage');
+function spawnRipple(clientX, clientY){
+  // convert screen coords to stage coords (account for scale/translate)
+  const r = stageEl.getBoundingClientRect();
+  const scale = r.width/1920;
+  const x = (clientX - r.left)/scale;
+  const y = (clientY - r.top)/scale;
+  const el = document.createElement('div');
+  el.className='ripple';
+  el.style.left = x+'px'; el.style.top = y+'px';
+  rippleLayer.appendChild(el);
+  setTimeout(()=>el.remove(), 620);
+}
+const INTERACTIVE = '.suite-item,.tl-trigger,.pill,.hotspot,.nav-btn,.fpill,.fall,.ffuture,.cap-more,.puclose,.dd-cta,.dd-back,#popup,[data-next],[data-n],.portal';
+document.addEventListener('pointerdown', e=>{
+  if(e.target.closest(INTERACTIVE)){
+    spawnRipple(e.clientX, e.clientY);
+    playTap();
+  }
+}, true);
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+buildFilters();
+buildTimeline();
+applyFilter();
+buildSuite(); // attract is the initial screen
+updateNav();
+
+// arriving from another page's nav bar — jump straight to that state instead
+// of the bare screensaver, then clear the param/hash so a later refresh
+// doesn't re-trigger it. Two conventions in use: the app-*.html pages use
+// ?open=suite/?open=timeline; amur-future.html's ROUTES use #suite/#timeline.
+const openParam = new URLSearchParams(location.search).get('open') || location.hash.replace('#','');
+if(openParam==='suite'){ revealSuite(); }
+else if(openParam==='timeline'){ go('timeline'); }
+if(openParam){ history.replaceState(null, '', location.pathname); }
+
+</script>
+</body>
+</html>
